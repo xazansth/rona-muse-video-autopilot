@@ -1,0 +1,70 @@
+# Fonts
+All fonts here are free to redistribute (Google Fonts):
+- SIL Open Font License 1.1: Anton, Bangers, Barlow Condensed, Bebas Neue, Cormorant Garamond, Courier Prime, DM Sans, DM Serif Display, Instrument Serif, Inter, JetBrains Mono,
+  Indie Flower, Lobster, Montserrat (incl. Italic VF), Open Sans, Oswald, Outfit, Space Grotesk, Poppins, Playfair Display (Italic VF), Archivo Black.
+- Apache License 2.0: Special Elite.
+
+# Maps (library/maps)
+- bluemarble_bathy_21600.jpg: NASA Blue Marble Next Generation (topography + bathymetry, August 2004), public domain (NASA Earth Observatory).
+- geo/countries50m.geojson: Natural Earth 1:50m admin-0 countries, public domain.
+- geo/admin1_50m.geojson: Natural Earth 1:50m admin-1 states / provinces, public domain (the footage place check: studio/subjectpool.gazetteer).
+- geo/towns15000.json: GeoNames cities15000 + admin1CodesASCII (www.geonames.org), CC BY 4.0 - changed: only each town's name (lower case), its country / admin-1 code and the admin-1 names kept, plus the list of town names that are also everyday words (the footage place check: studio/subjectpool.gazetteer).
+- cache/dive_*.jpg, cache/gibs_weld2000_*.jpg (made on each PC by the GTA UI globe dive, gta_ui_dive - studio/gtaui/dive.py; git-ignored, never shipped): bluemarble_bathy_21600.jpg above, and NASA GIBS Landsat WELD 2000 30 m true colour of South Florida (Landsat_WELD_CorrectedReflectance_TrueColor_Global_Annual; USGS / NASA, via gibs.earthdata.nasa.gov), public domain - NASA · USGS is credited on screen, and a video that uses it gets dive.CREDIT in its CREDITS.md (app/jobs.py credits).
+
+- Great Vibes: Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution)
+- Allura: Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution)
+- Parisienne: Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution)
+- Alex Brush: Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution)
+- Mrs Saint Delafield: Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution)
+- Corinthia: Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution)
+- Bodoni Moda: Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution)
+- Gloock: Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution)
+- Italiana: Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution)
+- Rozha One: Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution)
+- Abril Fatface: Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution)
+- Prata: Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution)
+- EB Garamond: Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution)
+- Libre Caslon Display: Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution)
+- Fraunces: Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution)
+- Newsreader: Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution)
+- Inter Tight: Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution)
+- Plus Jakarta Sans: Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution)
+- Manrope: Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution)
+- Sora: Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution)
+- Urbanist: Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution)
+- Figtree: Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution)
+- Bricolage Grotesque: Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution)
+- Lexend: Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution)
+- Onest: Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution)
+- Unbounded: Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution)
+- Syne: Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution)
+- Anybody: Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution)
+- Familjen Grotesk: Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution)
+- Chakra Petch: Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution)
+- Tektur: Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution)
+- Orbitron: Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution)
+- Rajdhani: Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution)
+- Space Mono: Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution)
+- Caveat: Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution)
+- Lilita One (LilitaOne-Regular.ttf): Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution) - shorts caption preset "curio"
+- Kalam: Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution)
+- Permanent Marker: Google Fonts, Apache License 2.0 (free for commercial use, embedding and redistribution) - was listed as OFL by mistake (full text: LICENSE-Apache-2.0.txt)
+- Nanum Pen Script: Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution)
+- Merriweather: Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution)
+- Source Serif 4: Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution)
+- Roboto Condensed: Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution)
+- Nunito (Nunito-VF.ttf): Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution)
+- Rye, Belleza, Alegreya Sans (500, 800), Poppins (Light, Black, ExtraBold Italic): Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution) - added 2026-10-21 for the new documentary breakdown (research/doc_new)
+- Smokum: Google Fonts, Apache License 2.0 (free for commercial use, embedding and redistribution) - added 2026-10-21 (research/doc_new, alt chapter title)
+- Cinzel (Cinzel.ttf) and Cormorant (Cormorant-*.ttf): Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution) - stickman theme kickers (history: Cinzel for Rome / Egypt, Cormorant 700 as the Japan kicker until Shippori Mincho B1 is added)
+- Big Shoulders Display (700, 900): Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution)
+- Pinyon Script: Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution)
+- Russo One: Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution)
+- Playfair Display upright variable font (PlayfairDisplay-VF.ttf, weights 400-900): Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution; full text in OFL-PlayfairDisplay.txt) - studio/talkfx (cover looks)
+- Gentium Book Plus (GentiumBookPlus-Regular / -Italic / -Bold): Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution) - style parallax_archive (serif statement + surface text)
+- Squada One (Joe Prince), PT Serif (ParaType): Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution) - added 2026-11-12 for the Red Protocol style pack (with Montserrat Regular, Inter Medium Italic, Poppins SemiBold, Source Serif 4 SemiBold of the families above)
+- Barlow Condensed SemiBold / ExtraBold / Black (BarlowCondensed-SemiBold.ttf, BarlowCondensed-ExtraBold.ttf, BarlowCondensed-Black.ttf - the same family as BarlowCondensed-Bold.ttf, Copyright 2017 The Barlow Project Authors): Google Fonts (github.com/google/fonts, ofl/barlowcondensed), SIL Open Font License 1.1 (free for commercial use, embedding and redistribution; full text in OFL-BarlowCondensed.txt) - added 2026-11-22 for the GTA UI devices' HUD lines (studio/motion_gtaui.py, studio/gtaui)
+- Archivo Expanded Bold / Black (ArchivoExpanded-Bold.ttf, ArchivoExpanded-Black.ttf, Copyright 2020 The Archivo Project Authors): the Archivo project Google Fonts builds its Archivo from (github.com/Omnibus-Type/Archivo, fonts/ttf at commit b5d6398 - the commit Google Fonts names; Google Fonts itself serves this width only inside its variable Archivo), SIL Open Font License 1.1 (free for commercial use, embedding and redistribution; full text in OFL-Archivo.txt) - added 2026-11-22 for the GTA UI devices' banners
+- Archivo, the normal width (Archivo-400.ttf, Archivo-800.ttf, Archivo-900.ttf, Archivo-800i.ttf, Archivo-900i.ttf; Archivo Black above is its own family, ArchivoBlack-Regular.ttf): Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution; full text in OFL-Archivo.txt)
+- Raleway upright variable font (Raleway-VF.ttf = Google Fonts' "Raleway[wght].ttf", weights 100-900): Google Fonts, SIL Open Font License 1.1 (free for commercial use, embedding and redistribution; full text in OFL-Raleway.txt) - added 2026-11-22 for the stickman ocean pack's labels and key-word captions (studio/stickman/vd_props.js)
+- Archivo Black (ArchivoBlack-Regular.ttf, in the OFL list above): full licence text in OFL-ArchivoBlack.txt (from google/fonts ofl/archivoblack) - also the stickman ocean pack's heavy caps (look 2)

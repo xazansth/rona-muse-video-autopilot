@@ -10,7 +10,7 @@ One Google Sheet controls everything. **`sheet_schema.json` is the exact definit
 | `Title` | **you, required** | The video title. A row with no title is ignored. It is also used for the intro title card. |
 | `Script` | you | The narration: pasted text, or a link to a Google Doc / Drive text file. |
 | `Audio` | you | A Drive link to a finished voice-over (mp3, wav or m4a). If set, AI33 voice is not used. |
-| `Style` | you | One of the names in the `Styles` tab. Blank means `default_style`. |
+| `Style` | you | One of the names in the `Styles` tab. Blank means `default_style` (engine `muse`) or `rona_default_style` (engine `rona`: `random` = a random style among the ones whose niche fits the video). |
 | `Minutes` | you | Target length (1-60) for a script Muse writes. Ignored when Script or Audio is given. |
 | `Visuals` | you | `mixed` · `stock` · `archive` · `ai33_image` · `muse_image` · `muse_video`. Blank means `default_visuals`. |
 | `Music` | you | `none` · `ai33` · `drive_folder` · `muse` · `generated` (made in Python, free). Muse has no music tool yet: `muse` uses `drive_folder`, else `ai33`, else `generated`; a source that fails falls through the same way. Blank means `default_music`. |
@@ -35,7 +35,7 @@ One Google Sheet controls everything. **`sheet_schema.json` is the exact definit
 
 ### Status rules
 - **Picked up by a run:** blank, `NEW`, `REDO`, `ERROR` with Attempts < 3, and `RUNNING` with `Updated At` older than 26 hours (a run that died).
-- **Never touched:** `DONE`, `FAILED`, `SKIP`, and `RUNNING` updated within 26 hours.
+- **Never touched:** `DONE`, `FAILED`, `SKIP`, `PLANNED` (engine `rona` for now: the shot plan is ready, footage and render come in later phases), and `RUNNING` updated within 26 hours.
 - **Waiting for the PC relay:** `RUNNING` with `Step` = `upload: waiting for PC relay`. Never made again; every run only checks whether the PC has put the full video in its folder (SKILL.md "Relay check"), and after 24 hours (or when the PC has been off for 6 hours) it uploads a smaller copy instead.
 - `REDO`: make the video again from scratch (job folder cleared, Attempts reset).
 - `ERROR` → `FAILED` after the 3rd failed attempt, or straight away for an input problem. Fix the cause, then set `REDO`.
@@ -49,6 +49,7 @@ Every key, its default and its meaning are in `sheet_schema.json`. The main ones
 - **Limits:** `max_videos_per_run`, `ai_images_max_per_video`
 - **Big videos:** `pc_relay` (`off` default; `on` = videos over 1 GB are uploaded in pieces and joined back to full size by your always-on PC, see `pc_relay/README.md` on GitHub)
 - **Script:** `language`, `channel_notes`
+- **Engine:** `engine` (`muse` default: Muse autopilot's own editor; `rona`: Rona Studio's engine, still being built: it stops after the shot plan), and its options `rona_default_style`, `footage_licence`, `footage_match`, `effort`, `ai_broll`
 - **Upkeep:** `auto_update`, `update_channel` (`stable`: only versions proven by a real test video; `main`: the newest, untested work)
 - **Managed by Muse, don't edit:** `run_lock`, `last_run`, `render_speed`, `skill_version`, `schema_version`
 
@@ -56,7 +57,7 @@ Every key, its default and its meaning are in `sheet_schema.json`. The main ones
 The first tab. Muse rewrites it at the start of a run, at every step and at the end: run status, the video being made now with its step and time left, the queue in order, rows waiting for the next run, counts per status, what needs you (FAILED rows and what to fix), the last 5 problems and what was done about each, last run, next scheduled runs, AI33 credits and skill version.
 
 ## Tab `Styles`: `Name | Label | Description`
-Refreshed from `styles/*.json` at Setup and after every update (one style now: `documentary`). It is the dropdown source for `Videos.Style`. Each video's look is its own recipe (`recipe.json`); rows that still name an old style (`history_documentary`, …) keep working.
+Refreshed at Setup and after every update from `styles/*.json` (Muse autopilot's one style, `documentary`) and from `python3 $SKILL_DIR/scripts/rona_engine.py styles` (Rona's long-form styles: Name = its id, Label = its name, Description = its niche; styles with `ready: false` are left out). It is the dropdown source for `Videos.Style`. Each video's look is its own recipe (`recipe.json`); rows that still name an old style (`history_documentary`, …) keep working.
 
 ## Tab `Log`: `Time | ID | Title | Step | Result | Message`
 One line per finished step, error, update and run summary.

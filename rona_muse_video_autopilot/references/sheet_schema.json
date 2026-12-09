@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "spreadsheet_title": "Rona Video Autopilot",
   "tabs": {
     "Videos": {
@@ -82,6 +82,7 @@
             "NEW",
             "RUNNING",
             "DONE",
+            "PLANNED",
             "ERROR",
             "FAILED",
             "SKIP",
@@ -165,6 +166,36 @@
           "default_style",
           "documentary",
           "the one style; each video gets its own look (recipe.json). Old names still work"
+        ],
+        [
+          "engine",
+          "muse",
+          "muse: Muse autopilot's own editor (works end to end) | rona: Rona Studio's engine (in progress: it stops after the shot plan until phases 3-5 are built)"
+        ],
+        [
+          "rona_default_style",
+          "random",
+          "engine rona: random = a random style among the ones that fit the video (never one of the last 3) | or a style id from the Styles tab"
+        ],
+        [
+          "footage_licence",
+          "auto",
+          "engine rona: auto = Creative Commons for ordinary b-roll, every licence for a named subject or a commentary video | cc = Creative Commons only | any = every licence"
+        ],
+        [
+          "footage_match",
+          "exact",
+          "engine rona: exact = up to 8 tries and 5 min a shot for footage of exactly what is said | fast = 4 tries and 2 min a shot"
+        ],
+        [
+          "effort",
+          "full",
+          "engine rona: full = every check (recommended) | fast = fewer checking agents"
+        ],
+        [
+          "ai_broll",
+          "off",
+          "engine rona: AI images in some b-roll: off | few (about 1 shot in 10) | some (about 1 shot in 4)"
         ],
         [
           "default_minutes",
@@ -418,5 +449,5 @@
       ]
     }
   },
-  "migrate": "Add any missing tab, any missing column (at the end of the header row) and any missing Settings key (with its default and help). Never delete, rename or reorder anything the user has, and never overwrite a value the user set. Then refresh the Styles tab from styles/*.json and set schema_version."
+  "migrate": "Add any missing tab, any missing column (at the end of the header row) and any missing Settings key (with its default and help). Never delete, rename or reorder anything the user has, and never overwrite a value the user set. Then refresh the Styles tab from styles/*.json and `rona_engine.py styles` (its ready styles) and set schema_version."
 }

@@ -1,0 +1,13 @@
+{
+ "id": "parallax_archive",
+ "name": "Parallax Archive",
+ "niche": "History myths / turning points (myth vs reality)",
+ "notes": "One continuous camera move through photoreal archive-era scenes: PNG cut-out layers with 2.5D parallax, smoke / foreground-object / photo push-in transitions instead of cuts, cold desaturated grade + grain + vignette, typewriter title + date top-left, serif statement with one red-marker word, red hand-drawn underline swoosh. Our own images only (real archive photos for real people, never generated people who existed); never their footage, text, music.",
+ "files": [],
+ "status": "ready",
+ "stage": "done",
+ "pct": 100,
+ "detail": "Built-in style pack",
+ "created": 1793214673.9091365,
+ "pack": true
+}

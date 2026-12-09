@@ -1,0 +1,9 @@
+{
+  "name": "rona-studio",
+  "private": true,
+  "description": "Rona Studio - HyperFrames renderer dependency",
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "hyperframes": "0.7.111"
+  }
+}

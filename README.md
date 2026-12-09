@@ -8,14 +8,14 @@ A skill for [Muse](https://muse.ai) that turns a Google Sheet into finished, pro
 | Phase | What | State |
 |---|---|---|
 | 1 | Base from Muse Video Autopilot v6.0.4: sheet, schedule, AI33 voice and transcription, Drive upload, PC relay, self-update; Pexels and Pixabay removed | done |
-| 2 | Rona's styles and planner: every long-form catalog style and style pack, random per video, Script Reaper method | next |
-| 3 | Rona's footage search (YouTube, Wikimedia, Openverse, Europeana, Internet Archive, Vimeo), licence and exactness options | planned |
+| 2 | Rona's engine in the skill (`engine/`), its 22 long-form styles picked at random among the ones that fit, Rona's planner agents (split, parallel workers, merge), Script Reaper method. Settings `engine` = `rona` runs it; rows stop at `PLANNED` until phase 5 | done |
+| 3 | Rona's footage search (YouTube, Wikimedia, Openverse, Europeana, Internet Archive, Vimeo), licence and exactness options | next |
 | 4 | Footage review and line check with parallel Muse agents | planned |
 | 5 | HyperFrames scene build, sound design, render in parts, render doctor, final QC | planned |
 | 6 | Repeat check, YouTube monetization check, thumbnails, AI B-roll | planned |
 | 7 | Test videos per style family, then `stable` | planned |
 
-See [ROADMAP.md](ROADMAP.md) for the plan. Until phase 3, footage comes from Wikimedia Commons, Openverse, Internet Archive, NASA, your own clips and AI33 images.
+See [ROADMAP.md](ROADMAP.md) for the plan and [rona-engine.md](rona_muse_video_autopilot/references/rona-engine.md) for how Rona's engine runs on Muse. The default `engine` setting stays `muse` (Muse autopilot's own editor, which works end to end) until phase 5; its footage comes from Wikimedia Commons, Openverse, Internet Archive, NASA, your own clips and AI33 images.
 
 Add a row with a **title**, or a title plus your **script** or your **voice-over**. Twice a day Muse picks up new rows and does the rest:
 1. Researches and writes the script (title-only rows)
@@ -87,6 +87,7 @@ To redo a video, set its Status to `REDO`. To skip one, set it to `SKIP`.
 ## Repo layout
 ```
 rona_muse_video_autopilot/
+  engine/             Rona Studio's engine, unchanged (studio/, app/ modules, style pack code; commit in RONA_COMMIT)
   SKILL.md            what Muse follows (Setup / Run / Status / Update)
   skill.yaml
   scripts/            ai33.py  plan.py  fetch_media.py  links.py  render.py  gfx.py  fx.py  motion.py  review_sheet.py  update.py  selftest.py  common.py  creds.py

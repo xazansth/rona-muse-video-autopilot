@@ -1,0 +1,742 @@
+[
+ {
+  "file": "stopwatch.png",
+  "words": [
+   "minute",
+   "minutes",
+   "seconds"
+  ]
+ },
+ {
+  "file": "clock.png",
+  "words": [
+   "hour",
+   "hours"
+  ]
+ },
+ {
+  "file": "cash.png",
+  "words": [
+   "euros",
+   "euro",
+   "cash"
+  ]
+ },
+ {
+  "file": "cash-hand.png",
+  "words": [
+   "paid",
+   "payment*",
+   "salary",
+   "paycheck"
+  ]
+ },
+ {
+  "file": "rocket-man.png",
+  "words": [
+   "accelerat*",
+   "faster"
+  ]
+ },
+ {
+  "file": "magnet.png",
+  "words": [
+   "attract*",
+   "magnet*",
+   "leads"
+  ]
+ },
+ {
+  "file": "automation.png",
+  "words": [
+   "automat*",
+   "autopilot"
+  ]
+ },
+ {
+  "file": "scales.png",
+  "words": [
+   "lawsuit*",
+   "court",
+   "legal",
+   "lawyer*"
+  ]
+ },
+ {
+  "file": "piggy-break.png",
+  "words": [
+   "bankrupt*",
+   "debt",
+   "debts"
+  ]
+ },
+ {
+  "file": "launch.png",
+  "words": [
+   "launch*",
+   "startup",
+   "startups"
+  ]
+ },
+ {
+  "file": "health-heart.png",
+  "words": [
+   "health",
+   "healthy",
+   "fitness"
+  ]
+ },
+ {
+  "file": "buy-cash.png",
+  "words": [
+   "bought",
+   "purchase",
+   "purchased"
+  ]
+ },
+ {
+  "file": "phone-call.png",
+  "words": [
+   "call",
+   "calls",
+   "calling"
+  ]
+ },
+ {
+  "file": "capcut.png",
+  "words": [
+   "capcut"
+  ]
+ },
+ {
+  "file": "checklist.png",
+  "words": [
+   "checklist",
+   "requirements"
+  ]
+ },
+ {
+  "file": "closed.png",
+  "words": [
+   "closed",
+   "shutdown",
+   "shut down"
+  ]
+ },
+ {
+  "file": "bitcoin.png",
+  "words": [
+   "bitcoin",
+   "btc"
+  ]
+ },
+ {
+  "file": "coins.png",
+  "words": [
+   "coins",
+   "pennies",
+   "cents"
+  ]
+ },
+ {
+  "file": "comments.png",
+  "words": [
+   "comment*",
+   "messages"
+  ]
+ },
+ {
+  "file": "company.png",
+  "words": [
+   "company",
+   "companies",
+   "corporation*"
+  ]
+ },
+ {
+  "file": "confused.png",
+  "words": [
+   "confus*",
+   "complicated"
+  ]
+ },
+ {
+  "file": "crown.png",
+  "words": [
+   "king",
+   "crown",
+   "luxury",
+   "empire"
+  ]
+ },
+ {
+  "file": "crypto.png",
+  "words": [
+   "crypto*",
+   "blockchain"
+  ]
+ },
+ {
+  "file": "decision.png",
+  "words": [
+   "decision",
+   "decisions"
+  ]
+ },
+ {
+  "file": "tax-doc.png",
+  "words": [
+   "tax",
+   "taxes",
+   "irs"
+  ]
+ },
+ {
+  "file": "ear.png",
+  "words": [
+   "listening",
+   "listen"
+  ]
+ },
+ {
+  "file": "money-growth.png",
+  "words": [
+   "earning*",
+   "income",
+   "profit*",
+   "revenue"
+  ]
+ },
+ {
+  "file": "email.png",
+  "words": [
+   "email*",
+   "inbox",
+   "newsletter*"
+  ]
+ },
+ {
+  "file": "warning.png",
+  "words": [
+   "emergency",
+   "warning",
+   "danger*",
+   "risky"
+  ]
+ },
+ {
+  "file": "expenses.png",
+  "words": [
+   "expense*",
+   "spending"
+  ]
+ },
+ {
+  "file": "restaurant.png",
+  "words": [
+   "food",
+   "restaurant*"
+  ]
+ },
+ {
+  "file": "free-delivery.png",
+  "words": [
+   "free shipping",
+   "shipping"
+  ]
+ },
+ {
+  "file": "freedom.png",
+  "words": [
+   "freedom",
+   "escape"
+  ]
+ },
+ {
+  "file": "gamepad.png",
+  "words": [
+   "game",
+   "games",
+   "gaming",
+   "gamer*"
+  ]
+ },
+ {
+  "file": "gift.png",
+  "words": [
+   "gift",
+   "gifts",
+   "bonus"
+  ]
+ },
+ {
+  "file": "donate.png",
+  "words": [
+   "donat*",
+   "charity"
+  ]
+ },
+ {
+  "file": "growth.png",
+  "words": [
+   "grew",
+   "growth",
+   "skyrocket*"
+  ]
+ },
+ {
+  "file": "savings-jar.png",
+  "words": [
+   "savings",
+   "saving"
+  ]
+ },
+ {
+  "file": "handshake.png",
+  "words": [
+   "deal",
+   "deals",
+   "partnership*",
+   "agreement",
+   "contract"
+  ]
+ },
+ {
+  "file": "healthcare.png",
+  "words": [
+   "healthcare",
+   "medical",
+   "doctor*",
+   "hospital*"
+  ]
+ },
+ {
+  "file": "heart.png",
+  "words": [
+   "love",
+   "loved",
+   "loves"
+  ]
+ },
+ {
+  "file": "high-five.png",
+  "words": [
+   "teamwork",
+   "high five"
+  ]
+ },
+ {
+  "file": "home.png",
+  "words": [
+   "house",
+   "houses",
+   "mortgage",
+   "real estate"
+  ]
+ },
+ {
+  "file": "ideas.png",
+  "words": [
+   "idea",
+   "ideas",
+   "creativity"
+  ]
+ },
+ {
+  "file": "instagram.png",
+  "words": [
+   "instagram"
+  ]
+ },
+ {
+  "file": "interview.png",
+  "words": [
+   "interview*",
+   "hiring",
+   "hired"
+  ]
+ },
+ {
+  "file": "invest.png",
+  "words": [
+   "invest",
+   "invested",
+   "investor*",
+   "investing"
+  ]
+ },
+ {
+  "file": "investment.png",
+  "words": [
+   "investment*",
+   "portfolio",
+   "stocks"
+  ]
+ },
+ {
+  "file": "money-jar.png",
+  "words": [
+   "emergency fund",
+   "fund",
+   "funds"
+  ]
+ },
+ {
+  "file": "insurance.png",
+  "words": [
+   "insurance",
+   "insured"
+  ]
+ },
+ {
+  "file": "linkedin.png",
+  "words": [
+   "linkedin"
+  ]
+ },
+ {
+  "file": "tax-down.png",
+  "words": [
+   "tax-free",
+   "deduct*",
+   "write-off"
+  ]
+ },
+ {
+  "file": "lucky.png",
+  "words": [
+   "luck",
+   "lucky"
+  ]
+ },
+ {
+  "file": "money-hand.png",
+  "words": [
+   "money",
+   "dollars"
+  ]
+ },
+ {
+  "file": "shout.png",
+  "words": [
+   "scream*",
+   "shout*",
+   "yell*"
+  ]
+ },
+ {
+  "file": "music.png",
+  "words": [
+   "music",
+   "song",
+   "songs"
+  ]
+ },
+ {
+  "file": "no-money.png",
+  "words": [
+   "poor",
+   "poverty",
+   "broke"
+  ]
+ },
+ {
+  "file": "oops.png",
+  "words": [
+   "oops",
+   "mistake",
+   "mistakes"
+  ]
+ },
+ {
+  "file": "pain.png",
+  "words": [
+   "pain",
+   "painful"
+  ]
+ },
+ {
+  "file": "percent-up.png",
+  "words": [
+   "percent",
+   "percentage",
+   "interest"
+  ]
+ },
+ {
+  "file": "phone.png",
+  "words": [
+   "phone",
+   "smartphone",
+   "iphone"
+  ]
+ },
+ {
+  "file": "presentation.png",
+  "words": [
+   "presentation*",
+   "pitch",
+   "meeting*"
+  ]
+ },
+ {
+  "file": "question.png",
+  "words": [
+   "question",
+   "questions"
+  ]
+ },
+ {
+  "file": "reels.png",
+  "words": [
+   "reels"
+  ]
+ },
+ {
+  "file": "resume.png",
+  "words": [
+   "resume",
+   "cv",
+   "career"
+  ]
+ },
+ {
+  "file": "crying.png",
+  "words": [
+   "sad",
+   "crying",
+   "depress*"
+  ]
+ },
+ {
+  "file": "save-money.png",
+  "words": [
+   "save money",
+   "budget*"
+  ]
+ },
+ {
+  "file": "piggy-bank.png",
+  "words": [
+   "piggy",
+   "savings account"
+  ]
+ },
+ {
+  "file": "scale-up.png",
+  "words": [
+   "scale",
+   "scaling",
+   "scaled"
+  ]
+ },
+ {
+  "file": "search.png",
+  "words": [
+   "search*",
+   "google",
+   "googled"
+  ]
+ },
+ {
+  "file": "eyes.png",
+  "words": [
+   "notice*",
+   "watching"
+  ]
+ },
+ {
+  "file": "share.png",
+  "words": [
+   "share",
+   "shared",
+   "sharing"
+  ]
+ },
+ {
+  "file": "shorts.png",
+  "words": [
+   "shorts"
+  ]
+ },
+ {
+  "file": "stop-hand.png",
+  "words": [
+   "quit",
+   "quitting"
+  ]
+ },
+ {
+  "file": "stop-sign.png",
+  "words": [
+   "avoid",
+   "forbidden",
+   "banned"
+  ]
+ },
+ {
+  "file": "strong.png",
+  "words": [
+   "strength",
+   "powerful"
+  ]
+ },
+ {
+  "file": "support.png",
+  "words": [
+   "support*"
+  ]
+ },
+ {
+  "file": "teacher.png",
+  "words": [
+   "teach",
+   "teaching",
+   "course",
+   "courses"
+  ]
+ },
+ {
+  "file": "team.png",
+  "words": [
+   "employee*",
+   "staff",
+   "workers"
+  ]
+ },
+ {
+  "file": "thinking.png",
+  "words": [
+   "think",
+   "thinking",
+   "wonder*"
+  ]
+ },
+ {
+  "file": "tiktok.png",
+  "words": [
+   "tiktok"
+  ]
+ },
+ {
+  "file": "hourglass.png",
+  "words": [
+   "patience",
+   "patient",
+   "long-term"
+  ]
+ },
+ {
+  "file": "target.png",
+  "words": [
+   "target*",
+   "goal",
+   "goals"
+  ]
+ },
+ {
+  "file": "chart-up.png",
+  "words": [
+   "trend*",
+   "chart",
+   "statistic*"
+  ]
+ },
+ {
+  "file": "surprise.png",
+  "words": [
+   "unexpected*",
+   "surpris*",
+   "shock*"
+  ]
+ },
+ {
+  "file": "upload.png",
+  "words": [
+   "upload",
+   "uploaded",
+   "uploading"
+  ]
+ },
+ {
+  "file": "video.png",
+  "words": [
+   "editing",
+   "edited"
+  ]
+ },
+ {
+  "file": "viral.png",
+  "words": [
+   "viral",
+   "views"
+  ]
+ },
+ {
+  "file": "wave.png",
+  "words": [
+   "hello",
+   "welcome",
+   "goodbye"
+  ]
+ },
+ {
+  "file": "website.png",
+  "words": [
+   "website",
+   "websites",
+   "internet"
+  ]
+ },
+ {
+  "file": "whatsapp.png",
+  "words": [
+   "whatsapp"
+  ]
+ },
+ {
+  "file": "cross.png",
+  "words": [
+   "failure",
+   "failed"
+  ]
+ },
+ {
+  "file": "youtube.png",
+  "words": [
+   "youtube",
+   "subscribe*",
+   "subscribers"
+  ]
+ },
+ {
+  "file": "economy.png",
+  "words": [
+   "economy",
+   "economic*"
+  ]
+ },
+ {
+  "file": "family.png",
+  "words": [
+   "family",
+   "kids",
+   "children",
+   "parents"
+  ]
+ },
+ {
+  "file": "friends.png",
+  "words": [
+   "friend",
+   "friends"
+  ]
+ },
+ {
+  "file": "boss.png",
+  "words": [
+   "ceo",
+   "manager"
+  ]
+ }
+]

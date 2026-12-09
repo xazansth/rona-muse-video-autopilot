@@ -1,0 +1,50 @@
+# Rona's engine on Muse (Settings `engine` = `rona`)
+
+Rona Studio's long-form pipeline ships unchanged in `$SKILL_DIR/engine/` (studio/, the app/ modules it imports, the
+style packs' code; the Rona commit it came from is in `engine/RONA_COMMIT`). Muse runs it the way Rona's own Claude
+console does: it runs Rona's commands, and where Rona starts parallel agents, Muse starts parallel workers.
+
+## The root
+Rona's commands run inside one writable folder, `$WORK/rona` (`rona_engine.py setup` makes it):
+- `studio/`, `app/`, `config.py`, ... : links to `$SKILL_DIR/engine/` (an update replaces the engine; setup relinks)
+- `library/`: the engine's own library files (style pack code, indexes, licences) + the asset pack (phase 5)
+- `projects/<ID>/`: one Rona project per sheet row (the row's ID), next to Muse's own job folder `$WORK/jobs/<ID>/`
+- Python packages: `$WORK/tools/rona_pylib` (`rona_engine.py deps`, from `engine/requirements-muse.txt`)
+
+Run any engine command with `python3 $SKILL_DIR/scripts/rona_engine.py run <module> <args>`: it runs
+`python -m <module>` in the root with the right paths and ends with one JSON line. The engine's own output (its
+`[plan]` lines, NOT DONE messages, warnings) is printed above that line: read it.
+
+## The bridge: a sheet row -> a Rona project
+`rona_engine.py job --job $WORK/jobs/<ID> ...` copies `voice.mp3` and `script.txt`, makes Rona's `words.json`
+(`{"duration", "audio", "words": [{"w", "s", "e"}]}`: AI33's word timings when the transcript has them, else the
+script's words spread over the transcript's cues) and `job.json` with Rona's request options:
+`style`, `captions`, `sfx`, `license` (auto | cc | any), `match` (exact | fast), `effort` (full | fast), `ai_broll`
+(0 | few | some), `rules` (the row's Notes + channel_notes: Rona's member rules beat the style's defaults).
+
+## Styles
+`rona_engine.py styles` lists every long-form style of Rona's catalog and style packs: Consumer News, Top List,
+Discovery, Documentary, Deep Dive, Car Investigation, Flight Test, Naval Power, Comic Lore, Movie Explainer and the
+packs (archive_desk, archive_desk_plus, apex_tier, collage_paper, deep_wild, dispatch, parallax_archive, red_protocol,
+redmap, teal_dossier, wartech, footy_prime). Left out: GTA 6 (gamehype, gta_*), the 9:16 Instagram packs (ig_*),
+Stickman and 3D. `ready: false` (Viet Documentary: Rona builds it by hand with studio.hookdoc) is listed but never
+picked yet.
+
+Each style is Rona's own design: its theme (fonts, colours, CSS), its motion templates and its planner rules. Nothing
+is randomised inside a style; variety comes from the style picked at random per video (among the ones that fit the
+video, never one of the channel's last 3: `$WORK/state/style_history.json`) and from Rona's planner, which plans every
+video's shots and templates from its own script. A repeat check against the channel's earlier videos comes in phase 6.
+
+## The plan (Rona's planner agents)
+`studio.plan_agents split <ID> --subject "<1-4 words | none>"` cuts the voice-over into parts at its longest pauses
+(about one per 35 sentences, at most 12) and writes one prompt per part, complete on its own: the house rules (the
+LINE CHECK: every shot shows exactly what is said over it), the style's templates with their parameters, the part's
+sentences with their start times. One worker per part, all at once, writes `plan_parts/c<k>.json`. `merge` joins
+them and runs Rona's plan checks on the whole video (sentence starts, the style's shot lengths, numbers only as said,
+templates, list mode, the subject's own films) -> `plan.json`. Planner agents plan their own graphics, so Rona's
+separate graphics pass (for Gemini plans) is not run.
+
+## Phases still to come
+3. footage (`studio.fetch`), 4. review (`studio.review split/merge` with parallel workers), 5. build and render
+(`studio.hf_build`, `studio.render_parts`, `studio.renderdoctor`, `studio.final_qc`, the sound pass) and the asset
+pack. Until then a Rona row stops at `PLANNED`.

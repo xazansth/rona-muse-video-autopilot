@@ -57,12 +57,24 @@ add-ons market, membership, bug reports. Muse autopilot's own ffmpeg renderer is
 | # | Phase | State |
 |---|---|---|
 | 1 | Base repo from Muse Video Autopilot v6.0.4, renamed; Pexels and Pixabay removed | done |
-| 2 | Styles + planner + random style pick + recipe mixing + script method | next |
-| 3 | Footage search: Rona's sources and options, photo fallback | |
+| 2 | Rona's engine in `engine/`; styles, random pick among fitting styles, planner agents, script method | done |
+| 3 | Footage search: Rona's sources and options, photo fallback | next |
 | 4 | Footage review / line check with parallel Muse agents, re-fetch of misses | |
 | 5 | HyperFrames build, sound design, render in parts, render doctor, final QC | |
 | 6 | Repeat check, monetization check, thumbnails, AI B-roll | |
 | 7 | One test video per style family on Muse, reviewed frame by frame, then `stable` | |
+
+## Phase 2 notes
+- The engine is Rona's code unchanged (`engine/`, from Rona commit in `engine/RONA_COMMIT`); Muse drives it through
+  `scripts/rona_engine.py`. Settings `engine`: `muse` (default until phase 5) or `rona`.
+- Per-video variety inside a style is NOT randomised: Rona's styles are designed looks (theme colours, fonts, CSS);
+  a random accent would break them. Variety = a random fitting style per video + Rona's per-script plan; the repeat
+  check in phase 6 adds the rest.
+- Viet Documentary (hookdoc) is listed but not picked: Rona builds it by hand (studio.hookdoc). A later phase.
+- The engine still carries Rona's GTA, Stickman, 3D, Shorts and desktop modules (cross-imports); they are never run.
+  Prune them once phase 5 runs end to end with tests.
+- Asset pack (fonts, sfx, light leaks, backdrops, maps, icons, style pack media; ~450 MB): a public GitHub release,
+  downloaded by `rona_engine.py setup` (phase 5).
 
 ## How to work on any phase
 Change the code on `main`, test locally with `dev/`, then on Muse with "test the newest version", review the video

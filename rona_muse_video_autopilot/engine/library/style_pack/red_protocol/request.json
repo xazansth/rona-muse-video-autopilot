@@ -1,0 +1,24 @@
+{
+ "id": "red_protocol",
+ "name": "Red Protocol",
+ "niche": "cinematic AI / technology / future documentaries and investigations",
+ "notes": "Cinematic AI / technology investigations: every shot in a 2.39 letterbox under a dark rosy grade, red marker sweeps on article pages, search flurries that land on one result, reports floating over their own blurred copy, web pages turned in 3D, social posts typing in line by line, square-framed name tags, red dates and counters typed on the word, and a glowing red machine world of glyph corridors and exploding networks, chapter rings and black pauses. Our own images only (NASA / Wikimedia Commons); never a reference's footage, text, music, logos or voice.",
+ "files": [],
+ "status": "ready",
+ "stage": "done",
+ "pct": 100,
+ "detail": "Built-in style pack",
+ "created": 1794448950.921102,
+ "preview_credits": [
+  "Discover Supercomputer 5 - NASA Goddard Space Flight Center, photo NASA/Pat Izzo - public domain (NASA Image and Video Library GSFC_20171208_Archive_e002027) - cropped, colour-graded",
+  "Aerial Views of Goddard: General Campus - NASA Goddard Space Flight Center / Scientific Visualization Studio - public domain (svs.gsfc.nasa.gov/14485) - colour-graded",
+  "Pedestrian Area - Taurus Media Technik - no copyright, no restrictions (CC0, Wikimedia Commons) - cropped, colour-graded",
+  "Station - Taurus Media Technik - no copyright, no restrictions (CC0, Wikimedia Commons) - colour-graded",
+  "Laboratory scientist conducts an experiment with a Rotary evaporator - National Eye Institute, National Institutes of Health - CC BY 2.0 https://creativecommons.org/licenses/by/2.0/ (flickr.com/photos/nationaleyeinstitute/9955408003, Wikimedia Commons) - cropped, colour-graded",
+  "Dark-haired woman by a tree - Allef Vinicius - CC0 (Unsplash, Wikimedia Commons) - cropped, colour-graded",
+  "Man Hoodie Salamanca - Comete El Coco - CC0 (Unsplash, Wikimedia Commons) - cropped, colour-graded",
+  "Staring out building windows - Alex Knight - CC0 (Unsplash, Wikimedia Commons) - cropped, colour-graded",
+  "Bearded man in hoodie - Ryan Holloway - CC0 (Unsplash, Wikimedia Commons) - mirrored, cropped, colour-graded"
+ ],
+ "pack": true
+}

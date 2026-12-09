@@ -9,6 +9,7 @@ ok is false if anything REQUIRED fails. Optional sources that fail are reported 
 import argparse
 import json
 import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -176,6 +177,16 @@ def text_effects():
     return {"effects": len(effects), "type_pairs": len(pairs), "cards": len(cards.KINDS), "frames": len(frames.STYLES)}
 
 
+def rona_engine():
+    """Rona's engine (engine = rona): the root is set up and its style registry loads -> how many styles are ready"""
+    r = subprocess.run([sys.executable, str(Path(__file__).resolve().parent / "rona_engine.py"), "styles"],
+                       capture_output=True, text=True, timeout=300)
+    last = json.loads((r.stdout.strip().splitlines() or ["{}"])[-1])
+    if not last.get("ok"):
+        raise StepError("rona_engine", last.get("error") or (r.stderr or "")[-300:])
+    return {"styles": last["count"], "ready": sum(1 for x in last["styles"] if x.get("ready"))}
+
+
 def live(checks):
     check("ai33", lambda: (http("https://api.ai33.pro/v1/health-check", "ai33", auth="custom.ai33"),
                            http("https://api.ai33.pro/v1/credits", "ai33", auth="custom.ai33"))[1], checks, required=True)
@@ -200,6 +211,7 @@ def main():
     check("tools", tools, checks)
     check("styles", styles, checks)
     check("music_gen", lambda: __import__("numpy").__version__, checks, required=False)   # the free music fallback
+    check("rona_engine", rona_engine, checks, required=False)   # Settings engine = rona: its root, packages and styles
     check("hevc", lambda: __import__("fit_size").has_encoder("libx265") or "absent: long videos fit in H.264",
           checks, required=False)
     if checks["tools"]["ok"] and checks["styles"]["ok"]:

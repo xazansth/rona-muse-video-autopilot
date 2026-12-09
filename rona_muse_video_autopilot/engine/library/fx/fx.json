@@ -1,0 +1,66 @@
+{
+ "burn-16.mp4": {
+  "dur": 0.734,
+  "sfx": "burn-16.wav"
+ },
+ "burn-17.mp4": {
+  "dur": 0.567,
+  "sfx": "burn-17.wav"
+ },
+ "burn-18.mp4": {
+  "dur": 0.701,
+  "sfx": "burn-18.wav"
+ },
+ "film-13.mp4": {
+  "dur": 0.2,
+  "sfx": "film-13.wav"
+ },
+ "film-14.mp4": {
+  "dur": 0.4,
+  "sfx": "film-14.wav"
+ },
+ "film-15.mp4": {
+  "dur": 0.567,
+  "sfx": "film-15.wav"
+ },
+ "glitch-01.mp4": {
+  "dur": 1.101,
+  "sfx": "glitch-01.wav"
+ },
+ "glitch-02.mp4": {
+  "dur": 0.534,
+  "sfx": "glitch-02.wav"
+ },
+ "glitch-03.mp4": {
+  "dur": 0.567,
+  "sfx": "glitch-03.wav"
+ },
+ "tv-01.mp4": {
+  "dur": 1.268,
+  "sfx": "tv-01.wav"
+ },
+ "wipe-01.webm": {
+  "dur": 2.5,
+  "cover": [
+   0.833,
+   1.2
+  ],
+  "sfx": "wipe-01.wav"
+ },
+ "wipe-02.webm": {
+  "dur": 2.733,
+  "cover": [
+   0.933,
+   1.467
+  ],
+  "sfx": "wipe-02.wav"
+ },
+ "wipe-03.webm": {
+  "dur": 2.167,
+  "cover": [
+   0.9,
+   1.3
+  ],
+  "sfx": "wipe-03.wav"
+ }
+}

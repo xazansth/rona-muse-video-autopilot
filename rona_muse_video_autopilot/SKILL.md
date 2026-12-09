@@ -17,6 +17,8 @@ Reference files: read them when you reach their step.
 - `references/pipeline.md`: plan.json format, footage ranking, render flags, visual review, music, SFX, timing
 - `references/ai33-api.md`: AI33 endpoints
 - `references/troubleshooting.md`: known errors and their fixes
+- `references/script-playbook.md`: Rona's script playbook (the script step reads it)
+- `references/rona-engine.md`: Rona's engine on Muse (Settings `engine` = `rona`): the root, the bridge, the planners
 
 ## Modes
 | The user says / the trigger is | Mode |
@@ -25,7 +27,7 @@ Reference files: read them when you reach their step.
 | a scheduled task, "run rona autopilot", "process my rona video sheet" | **Run** |
 | "rona autopilot status" | **Status**: read the Dashboard tab and the Videos rows, and report what's being made now, the queue, counts per Status, rows in `ERROR`/`FAILED` with their Error, `last_run` and `skill_version`. Change nothing. |
 | "redo V0007" | set that row's Status to `REDO`, then do a **Run** |
-| "update rona autopilot" | **Update**: wait until `run_lock` is empty, run `update.py apply --channel <Settings.update_channel>`, then do R1's migrate step, then the Netcheck below with the user (new sites may have been added). Report the result. |
+| "update rona autopilot" | **Update**: wait until `run_lock` is empty, run `update.py apply --channel <Settings.update_channel>`, then `rona_engine.py setup` and `rona_engine.py deps`, then do R1's migrate step, then the Netcheck below with the user (new sites may have been added). Report the result. |
 | "run netcheck", "check website approvals", "approve the sites" | **Netcheck**: tell the user the cards are coming and to choose "Always allow this site" on each, then `python3 $SKILL_DIR/scripts/netcheck.py --wait 300`; repeat until `ok`. Report the sites. Also run it after every update the user asked for (Update, Test update), while they are there. |
 | "test the newest version", "update from main" | **Test update**: wait until `run_lock` is empty, run `update.py apply --channel main` (the newest, not yet proven version), then R1's migrate step and the Netcheck with the user. Use it only for a test video the user asked for. The next scheduled run goes back to `update_channel` (stable). |
 
@@ -41,6 +43,7 @@ Reference files: read them when you reach their step.
 3. **Version.** `python3 $SKILL_DIR/scripts/update.py apply --channel stable`, so the newest tested version is installed and `VERSION` is written.
 4. **Selftest.** `python3 $SKILL_DIR/scripts/selftest.py --live`. All required checks must pass. Keep `render_speed`.
 5. **Motion graphics.** `python3 $SKILL_DIR/scripts/motion.py setup` installs Node packages and a headless Chrome into `$WORK/tools/motion` (kept across restarts) and renders a 1-second test. If it fails, report the error; videos still render (map/chart/timeline scenes become plain cards).
+5b. **Rona's engine.** `python3 $SKILL_DIR/scripts/rona_engine.py setup` (makes `$WORK/rona`: Rona Studio's engine linked in) then `python3 $SKILL_DIR/scripts/rona_engine.py deps` (its Python packages into `$WORK/tools/rona_pylib`). Both must be `ok`; report an error exactly.
 6. **Sound library.** `python3 $SKILL_DIR/scripts/ai33.py sfx-library --work ~/workspace/rona-video-autopilot` (made once; sounds that fail fall back to the built-in ones).
 7. **Drive.** Folder `Rona Muse Video Autopilot` with subfolders `Output` and `Music` (search first; reuse if present).
 8. **Sheet.** Create the spreadsheet named in `sheet_schema.json` inside that folder, exactly as the JSON defines it:
@@ -65,6 +68,7 @@ Reference files: read them when you reach their step.
 4. **Migrate the sheet** to `references/sheet_schema.json` by its `migrate` rule. If anything was added, log it.
 5. Read all four tabs and map columns by header name. **Every write goes by that map too**: Status, Step, Error, results and any row you add are placed in the column whose header matches, never by position or by the order in sheet_schema.json (V0010: a row written in schema order shifted five values three columns left and Step wrote into Error). After adding or rewriting a row, read it back and check each value sits under its header. Validate Settings: `voice_id` prefix (a bare 20-character ElevenLabs ID is fine: `ai33.py` adds `elevenlabs_` and preflight returns the full ID; write it back only to the cell it came from: a row's `Voice ID` stays in that row and never replaces `Settings.voice_id`), `default_style` exists, numbers are numbers. Bad values fall back to the defaults in sheet_schema.json, and each one is logged.
 6. `netcheck.py --quick` (20 s, nobody needs to click): its `blocked_sites` go to the Dashboard's `Needs you` as "approve <sites>: say 'run netcheck' while you're here", and fetch_media.py leaves those search sources out of this run from the start (so no card sits unanswered at night). It never stops the run; only a blocked essential site (ai33.pro, googleapis) is a problem, and then the step that needs it fails as usual.
+6b. If `engine` = `rona`: `rona_engine.py setup` (quick; it relinks the engine after an update) and `rona_engine.py deps`. Not `ok` → log it, Dashboard "stopped: Rona engine: <error>", clear the lock, stop.
 7. `selftest.py`: if it fails, log the reason, write it to the Dashboard ("stopped: …"), clear the lock, and stop.
 8. **Relay check** (any row `RUNNING` with `Step` = `upload: waiting for PC relay`): see "Relay check" below.
 9. If `sfx_source` = `ai33` and `$WORK/sfx_ai33/` has fewer than 12 sounds, run `ai33.py sfx-library` once.
@@ -74,6 +78,8 @@ Reference files: read them when you reach their step.
 Apply the status rules (sheet-schema.md). Give every picked row an `ID` if it has none. Go in sheet order. Start a row only if its estimated time (pipeline.md "Time") fits in what is left of this run and fewer than `max_videos_per_run` have been done. Other rows wait for the next run.
 
 ### R3. Per row: in this order, updating the row at every step
+**`Settings.engine` = `rona`: follow R3-Rona below instead of this section** (its steps 1, 3 and R4 come from here).
+
 Before each step: `Status`=`RUNNING`, `Step`=<step>, `Updated At`=now, and the Dashboard's `Now making` / `Current step` / `Progress` (render progress from `state/render_progress.json`; update it about every 10 minutes during long renders). After each step: one `Log` line. A step whose outputs already exist and are valid is skipped (a stopped row resumes). On `REDO`: delete `$WORK/jobs/<ID>/` and set `Attempts`=0 first.
 
 Resolve per row (row value → Settings default): style (one style, `documentary`; old names map to it), minutes, visuals, sources, music, sfx, captions, voice; from Settings only: `sfx_volume_db` (default -6), `sfx_density` (default low). `captions`=`style` uses the style's `captions_default`. `sources` blank → `default_sources` → none (then `Visuals` decides).
@@ -100,6 +106,21 @@ Resolve per row (row value → Settings default): style (one style, `documentary
    A piece that fails 3 times → use 1-3 above instead (log why).
 
 10. **done**: `Status`=`DONE`, clear `Step`/`Error`, fill `Video Link`, `Folder Link`, `Script File`, `Duration` (mm:ss), `Updated At`. Delete `media/`, `render/` and `candidates/` in the job folder (keep the rest 7 days).
+
+### R3-Rona. Per row with Rona's engine (Settings `engine` = `rona`)
+Rona Studio's own pipeline, run by Muse; `references/rona-engine.md` explains it. Same row updates as R3 (Status, Step, Updated At, Dashboard, one Log line a step; a step whose outputs exist is skipped). Resolve per row: `Style` → `rona_default_style`; `footage_licence`, `footage_match`, `effort`, `ai_broll`, `default_sfx`, `default_captions` from Settings; rules = the row's `Notes` + `channel_notes`.
+1. **inputs**: as R3 step 1.
+2. **style**: a style named in the row (or `rona_default_style` other than `random`) → `rona_engine.py pick-style --job <dir> --style <it>`. Otherwise read `rona_engine.py styles` and the row's title (and script, if given), list **every ready style whose niche fits this video** (a battleship → naval, defense, documentary and archive looks; never a film, comic or consumer style for it), then `rona_engine.py pick-style --job <dir> --fits <id,id,...>`: it picks at random among them, never one of the channel's last 3. Log the style and `how`.
+3. **script** (no Script and no Audio): `references/script-guide.md` (Rona's Script Reaper method: angle → 3 researchers at once → write for the style's niche → story check). Script given: clean it as in the guide.
+4. **voice**: as R3 step 3.
+5. **rona project**: `rona_engine.py job --job <dir> --title "<Title>" --captions <on|off> --sfx <on|off> --licence <footage_licence> --match <footage_match> --effort <effort> --ai-broll <ai_broll> --rules "<rules>"` → `$WORK/rona/projects/<ID>/` with `words.json` and `job.json`.
+6. **plan** (Rona's planner agents):
+   1. Decide the video's one subject: the thing most of the script is about, 1-4 words, its most distinctive word first, as written in the script ("USS Iowa", "Tutankhamun's tomb"); `none` when the video has no single subject (a list of different things, a broad topic).
+   2. `rona_engine.py run studio.plan_agents split <ID> --subject "<subject>"` → `$WORK/rona/projects/<ID>/plan_parts/c<k>.prompt.md`, one per part.
+   3. **All parts at once:** one parallel worker per part, each told exactly: "Read `<root>/projects/<ID>/plan_parts/c<k>.prompt.md` and follow it. Paths in it like `projects/<ID>/...` are inside `<root>` (`$WORK/rona`). Write only that part's JSON file; open no other file and run no command." Wait for every part; each must have written `plan_parts/c<k>.json`.
+   4. `rona_engine.py run studio.plan_agents merge <ID>` → `plan.json`. A part missing or broken: run that part's worker once more, then merge again. Still failing → R4 with the merge's message.
+   5. Log the merge's last `[plan]` lines (shots, overlays, repairs).
+7. **Stop here for now:** `Status` = `PLANNED`, `Step` = `rona: plan ready (footage, review and render come in phases 3-5)`, `Notes` += the style's name. Runs never pick a `PLANNED` row up again; the user sets `REDO` to make it with the `muse` engine, or waits for the next phases.
 
 ### Relay check
 For each row `RUNNING` with `Step` = `upload: waiting for PC relay` (at the start of every run, and at the end, see R5):
