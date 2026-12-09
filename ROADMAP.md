@@ -1,0 +1,70 @@
+# Rona Muse Video Autopilot: the plan
+
+Rona Muse is Muse Video Autopilot (sheet in, finished video in Google Drive out, on a 06:00 / 18:00 schedule) rebuilt on
+Rona Studio's editing process. Scope: **video style, quality, editing and uploading to Drive.** Muse is the agent that
+does the work: it writes, plans, searches, downloads, reviews (in parallel), renders and uploads. No Gemini key, no
+cookies, no proxies, no localhost page, no Pexels / Pixabay.
+
+The old Muse autopilot roadmap (v5, frames and boxes and the rest) is kept in `docs/muse-autopilot-roadmap-v5.md`.
+
+## Kept from Muse Video Autopilot
+- the Sheet (`Videos`, `Dashboard`, `Settings`), Status / Step / Progress, `REDO` / `SKIP`
+- the 06:00 and 18:00 schedule, run lock, retries, exact failure reasons in the row
+- AI33 for voice, speech-to-text and music; keys only in Muse's Secure Vault
+- Drive upload, the PC relay for videos over 1 GB, full quality first
+- self-update from GitHub (`stable` / `main`) with selftest and rollback
+- the per-video random recipe (palette, fonts, text effects, pacing, card sets)
+
+## Ported from Rona Studio
+1. **Styles: every long-form one, random per video** (or named in the row's `Style`)
+   - catalog: Viet Documentary (hookdoc), Consumer News, Top List, Discovery, Documentary, Deep Dive,
+     Car Investigation, Flight Test, Naval Power, Game Hype, Comic Lore, Movie Explainer
+   - packs: archive_desk, archive_desk_plus, apex_tier, collage_paper, deep_wild, dispatch, parallax_archive,
+     red_protocol, redmap, teal_dossier, wartech, footy_crt, footy_narrative, footy_prime, footy_punch
+2. **Script**: Rona's Script Reaper method (hook first, story check, fact-check budget)
+3. **Plan shots**: one main subject per video, the style's motion templates, the graphics pass
+4. **Find footage**: YouTube, Wikimedia Commons, Openverse, Europeana, Internet Archive, Vimeo; the subject's own
+   photos first; a photo before a card. Licence: Automatic / Creative Commons only / Every licence.
+   Matching: Exact (8 tries, 5 min a shot) / Faster (4 tries, 2 min a shot). Clips vs photos mix.
+5. **Footage review + line check**: parallel Muse agents compare 3 frames of every shot with its words; misses get
+   new footage
+6. **Build scenes**: Rona's HyperFrames composition + the sound-design pass (sound effects With / Without)
+7. **Render in parts** on Muse's CPU (slow is fine)
+8. **Render doctor**: black / frozen frames found, cause named (join / shot / render), fixed, checked again (max 2
+   rounds), new footage when a clip is the cause
+9. **Final QC**: codec, loudness, flashes, freezes (Muse autopilot's `qc.py` checks merged in)
+10. **CREDITS.md + footage-rights list** (every non-CC clip with its times), **chapters** for the description
+
+## New in Rona Muse
+1. **No template look**: style x recipe x structure x template mix differs per video, plus a **repeat check**
+   against the channel's earlier videos (YouTube's inauthentic / mass-produced content rule)
+2. **YouTube monetization check** at three points
+   - script: original, adds value, advertiser-friendly, facts sourced
+   - edit: limits on third-party clip length and share, transformed and narrated over (reused content rule)
+   - thumbnail + title: match the video, not misleading, nothing shocking, sexual or violent
+3. **Thumbnails made by Muse**: several AI-image thumbnails per video, ranked, saved to Drive, `Thumbnail` column
+4. **AI images and clips in B-roll** (Off / A few / Some): never a real person's likeness, a brand or fake
+   evidence; the delivery note reminds you to tick YouTube's "altered or synthetic content" box when it applies
+5. **`Policy` column** next to `Quality`: pass, or a warning with its reason
+
+## Left out
+Pexels / Pixabay; Gemini, WhisperX, cookies, proxies, the localhost page, GPU setup, cloud GPU render; gta_* and
+ig_* styles; 3D Documentary, 3D Shorts, Stickman (for now); Shorts, Head Cast / Facecam, Clipping Farm, Live Clip
+Watcher; Ideation, Niche Finder, Channel Autopilot, YouTube posting; the Editor window, Premiere / CapCut export,
+add-ons market, membership, bug reports. Muse autopilot's own ffmpeg renderer is replaced by Rona's renderer.
+
+## Phases
+| # | Phase | State |
+|---|---|---|
+| 1 | Base repo from Muse Video Autopilot v6.0.4, renamed; Pexels and Pixabay removed | done |
+| 2 | Styles + planner + random style pick + recipe mixing + script method | next |
+| 3 | Footage search: Rona's sources and options, photo fallback | |
+| 4 | Footage review / line check with parallel Muse agents, re-fetch of misses | |
+| 5 | HyperFrames build, sound design, render in parts, render doctor, final QC | |
+| 6 | Repeat check, monetization check, thumbnails, AI B-roll | |
+| 7 | One test video per style family on Muse, reviewed frame by frame, then `stable` | |
+
+## How to work on any phase
+Change the code on `main`, test locally with `dev/`, then on Muse with "test the newest version", review the video
+frame by frame, and only then move it to `stable`. Run `python rona_muse_video_autopilot/scripts/selftest.py`
+before every commit.
