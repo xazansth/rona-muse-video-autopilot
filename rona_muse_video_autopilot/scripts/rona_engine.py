@@ -160,6 +160,8 @@ MUSE_ENV = {
     "FETCH_COOKIES_BROWSER": "",     # no Chrome login on Muse: YouTube without cookies (Muse downloads fine without them)
     "RONA_NO_COMMUNITYLIB": "1",     # the community library needs a Rona membership proof: off
     "RONA_YTDEPS": "0",              # yt-dlp is kept current by `deps` (into rona_pylib), not by Rona's own pip
+    "HYPERFRAMES_NO_TELEMETRY": "1",  # HyperFrames' usage analytics (posthog.com): off - found on Muse as an approval card
+    "DO_NOT_TRACK": "1",
 }
 
 
@@ -237,14 +239,14 @@ def render_tools(a):
     if not (mark.exists() and mark.read_text().strip() == want and (root / "node_modules" / "hyperframes").exists()):
         log("npm install (HyperFrames) into " + str(root / "node_modules"))
         r = subprocess.run([npm, "ci" if lock else "install", "--no-audit", "--no-fund", "--loglevel=error"], cwd=root,
-                           capture_output=True, text=True, timeout=1800)
+                           capture_output=True, text=True, timeout=1800, env=env_of(root))
         if r.returncode:
             raise StepError("rona_render_tools", "npm install failed: " + (r.stderr or r.stdout or "").strip()[-400:],
                             retry=True)
         mark.write_text(want)
         installed = True
     r = subprocess.run([_npx(), "--prefix", str(root), "hyperframes", "browser", "ensure"], cwd=root, capture_output=True,
-                       text=True, timeout=1800)
+                       text=True, timeout=1800, env=env_of(root))
     if r.returncode:
         raise StepError("rona_render_tools", "HyperFrames could not get its Chrome: " +
                         (r.stderr or r.stdout or "").strip()[-400:], retry=True)
@@ -267,9 +269,14 @@ def _reqs(name):
 
 
 def _pip(lib, pkgs, *extra):
+    """pip into lib; its temp files go next to it, not /tmp (found on Muse: torch's ~1 GB unpack filled the small /tmp)"""
     log("installing into " + str(lib) + ": " + " ".join(pkgs))
-    r = subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "--upgrade", "--target", str(lib), *extra, *pkgs],
-                       capture_output=True, text=True)
+    tmp = lib.parent.parent / "pip-tmp"
+    tmp.mkdir(parents=True, exist_ok=True)
+    env = dict(os.environ, TMPDIR=str(tmp), TEMP=str(tmp), TMP=str(tmp))
+    r = subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "--upgrade", "--no-cache-dir", "--target", str(lib),
+                        *extra, *pkgs], capture_output=True, text=True, env=env)
+    shutil.rmtree(tmp, ignore_errors=True)
     if r.returncode:
         raise StepError("rona_deps", "pip failed: " + (r.stderr or r.stdout or "").strip()[-400:], retry=True)
 
