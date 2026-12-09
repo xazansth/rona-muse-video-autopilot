@@ -49,6 +49,7 @@ SITES = [
     ("pytorch.org", "https://download.pytorch.org/whl/cpu/", "the picture check's torch (once)"),
     ("github.com", "https://github.com/", "skill updates"),
     ("github.com", "https://codeload.github.com/", "skill update downloads"),
+    ("githubusercontent.com", "https://release-assets.githubusercontent.com/", "Rona's asset pack (fonts, effects)"),
     ("npmjs.org", "https://registry.npmjs.org/", "motion graphics packages"),
     ("googleapis.com", "https://storage.googleapis.com/chrome-for-testing-public/", "Chrome for motion graphics"),
     ("pypi.org", "https://pypi.org/simple/yt-dlp/", "yt-dlp install (Footage Links)"),

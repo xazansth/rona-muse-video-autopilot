@@ -59,7 +59,7 @@ add-ons market, membership, bug reports. Muse autopilot's own ffmpeg renderer is
 | 1 | Base repo from Muse Video Autopilot v6.0.4, renamed; Pexels and Pixabay removed | done |
 | 2 | Rona's engine in `engine/`; styles, random pick among fitting styles, planner agents, script method | done |
 | 3 | Footage search: Rona's sources and options, photo fallback | done |
-| 4 | Footage review / line check with parallel Muse agents, re-fetch of misses | |
+| 4 | Footage review / line check with parallel Muse agents, re-fetch of misses | done |
 | 5 | HyperFrames build, sound design, render in parts, render doctor, final QC | |
 | 6 | Repeat check, monetization check, thumbnails, AI B-roll | |
 | 7 | One test video per style family on Muse, reviewed frame by frame, then `stable` | |
@@ -84,6 +84,13 @@ add-ons market, membership, bug reports. Muse autopilot's own ffmpeg renderer is
 - Python packages live in `$WORK/tools/rona_pylib/py<version>`: compiled packages only load in the Python they
   were built for.
 - Website screenshots need headless Chrome (phase 5 installs it with HyperFrames); until then those shots get a photo.
+
+## Phase 4 notes
+- Review is Rona's own `studio.review` (split, merge, redo, hardmiss, cards). Muse's workers read the same batch prompts
+  Rona's review agents read; they need to see images (the contact sheets).
+- The contact sheets need Rona's fonts, so the asset pack started here: release `assets-v1` holds `fonts.zip`
+  (Google Fonts, OFL / Apache, licences inside). `rona_engine.py setup` installs parts listed in ASSET_PARTS once and
+  records them in `library/.assets.json`. Phase 5 adds the other folders to the release (licences checked per folder).
 
 ## How to work on any phase
 Change the code on `main`, test locally with `dev/`, then on Muse with "test the newest version", review the video

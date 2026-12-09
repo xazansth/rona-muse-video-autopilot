@@ -10,8 +10,8 @@ A skill for [Muse](https://muse.ai) that turns a Google Sheet into finished, pro
 | 1 | Base from Muse Video Autopilot v6.0.4: sheet, schedule, AI33 voice and transcription, Drive upload, PC relay, self-update; Pexels and Pixabay removed | done |
 | 2 | Rona's engine in the skill (`engine/`), its 22 long-form styles picked at random among the ones that fit, Rona's planner agents (split, parallel workers, merge), Script Reaper method. Settings `engine` = `rona` runs it; rows stop at `PLANNED` until phase 5 | done |
 | 3 | Rona's footage search (`studio.fetch`: the subject's own films, YouTube, Wikimedia, Openverse) with its clip checks and the CPU picture check; no cookies or proxy. Rona rows stop at `PLANNED` with footage | done |
-| 4 | Footage review and line check with parallel Muse agents | next |
-| 5 | HyperFrames scene build, sound design, render in parts, render doctor, final QC | planned |
+| 4 | Rona's team review (line check by parallel Muse workers, redo of misses, a 2nd look, hard-miss fill); fonts published as the first part of the asset pack | done |
+| 5 | HyperFrames scene build, sound design, render in parts, render doctor, final QC | next |
 | 6 | Repeat check, YouTube monetization check, thumbnails, AI B-roll | planned |
 | 7 | Test videos per style family, then `stable` | planned |
 

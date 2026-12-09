@@ -56,7 +56,19 @@ On Muse, `rona_engine.py` sets Rona's own switches (MUSE_ENV): no Chrome login, 
 current by `deps` once a day. Website screenshots need the headless Chrome phase 5 installs; until then those shots
 get a photo.
 
+## Review (Rona's team review)
+`studio.review split` draws contact sheets (3 frames per shot next to the words said over it) and deals them into
+batches; one worker per batch judges every shot (does it show exactly what is said? no presenters, burnt-in text,
+watermarks, slides, renders...) and writes `review/b<N>.result.json`; `merge` collects the misses with the reviewers'
+searches; `redo` fetches only those shots (a shot keeps its clip when nothing better comes); a 2nd and last look checks
+the changed shots; `hardmiss` + one card-picker worker + `cards` place what is still wrong (the video's own films first,
+then a device of the style, a text card last).
+
+## Asset pack
+Public release `assets-v1` of this repo: `fonts.zip` (phase 4). `setup` downloads the parts in `ASSET_PARTS` once into
+`$WORK/rona/library/<folder>/` (`library/.assets.json` records them).
+
 ## Phases still to come
-4. review (`studio.review split/merge` with parallel workers), 5. build and render (`studio.hf_build`,
+5. build and render (`studio.hf_build`,
 `studio.render_parts`, `studio.renderdoctor`, `studio.final_qc`, the sound pass) and the asset pack. Until then a Rona
-row stops at `PLANNED` with its footage.
+row stops at `PLANNED` with its footage reviewed.

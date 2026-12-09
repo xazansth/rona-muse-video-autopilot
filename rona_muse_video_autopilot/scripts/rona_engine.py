@@ -38,7 +38,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import SKILL_DIR, StepError, log, main_wrap, read_json, write_json  # noqa: E402
+from common import SKILL_DIR, StepError, download, log, main_wrap, read_json, write_json  # noqa: E402
 
 ENGINE = SKILL_DIR / "engine"
 DEFAULT_WORK = Path.home() / "workspace" / "rona-video-autopilot"
@@ -94,14 +94,51 @@ def setup(a):
             _link(f, d)
             n += 1
     commit = (ENGINE / "RONA_COMMIT").read_text().strip() if (ENGINE / "RONA_COMMIT").exists() else ""
+    got = install_assets(root)
     return {"root": str(root), "engine": str(ENGINE), "rona_commit": commit, "library_files": n,
-            "assets": assets_state(root)}
+            "assets_installed": got, "assets": assets_state(root)}
+
+
+# Rona's media library (fonts, and from phase 5 sfx, light leaks, backdrops, maps, icons): free-licence files that are
+# too big for the repo, published as zips on this repo's public GitHub release ASSET_TAG. Each zip unpacks into
+# $WORK/rona/library/<folder>/. A new pack = a new tag (assets-v2 ...); installed parts are recorded in
+# library/.assets.json, so setup downloads only what changed.
+ASSET_URL = "https://github.com/xazansth/rona-muse-video-autopilot/releases/download/{tag}/{name}"
+ASSET_TAG = "assets-v1"
+ASSET_PARTS = {"fonts": "fonts.zip"}
+
+
+def install_assets(root):
+    import zipfile
+    lib = root / "library"
+    mark = lib / ".assets.json"
+    have = read_json(mark, {}) or {}
+    got = []
+    for folder, name in ASSET_PARTS.items():
+        if have.get(folder) == ASSET_TAG and any((lib / folder).glob("*.*")):
+            continue
+        tmp = root.parent / "tools" / f"asset_{name}"
+        tmp.parent.mkdir(parents=True, exist_ok=True)
+        download(ASSET_URL.format(tag=ASSET_TAG, name=name), tmp, "rona_assets", max_mb=600)
+        with zipfile.ZipFile(tmp) as z:
+            bad = [n for n in z.namelist() if n.startswith(("/", "\\")) or ".." in Path(n).parts]
+            if bad:
+                raise StepError("rona_assets", f"{name} holds unsafe paths: {bad[:3]}", retry=False)
+            z.extractall(lib / folder)
+        tmp.unlink(missing_ok=True)
+        have[folder] = ASSET_TAG
+        write_json(mark, have)
+        got.append(folder)
+    return got
 
 
 def assets_state(root):
-    """which media folders of the asset pack are there (phase 5 installs the pack; without it the renderer drops effects)"""
+    """which media folders of the asset pack are there (fonts now; the rest of the pack comes in phase 5 - without it the
+    renderer drops effects)"""
     lib = root / "library"
-    have = {d: any((lib / d).glob("*.*")) for d in ("fonts", "sfx", "fx", "bg", "icons", "maps")}
+    media = {".ttf", ".otf", ".mp3", ".wav", ".ogg", ".mp4", ".webm", ".mov", ".png", ".jpg", ".jpeg", ".webp", ".geojson"}
+    have = {d: any(f.suffix.lower() in media for f in (lib / d).rglob("*") if f.is_file())
+            for d in ("fonts", "sfx", "fx", "bg", "icons", "maps")}
     return {"ok": all(have.values()), "folders": have}
 
 
