@@ -9,7 +9,7 @@ Rona's commands run inside one writable folder, `$WORK/rona` (`rona_engine.py se
 - `studio/`, `app/`, `config.py`, ... : links to `$SKILL_DIR/engine/` (an update replaces the engine; setup relinks)
 - `library/`: the engine's own library files (style pack code, indexes, licences) + the asset pack (phase 5)
 - `projects/<ID>/`: one Rona project per sheet row (the row's ID), next to Muse's own job folder `$WORK/jobs/<ID>/`
-- Python packages: `$WORK/tools/rona_pylib` (`rona_engine.py deps`, from `engine/requirements-muse.txt`)
+- Python packages: `$WORK/tools/rona_pylib/py<version>` (`rona_engine.py deps`, from `engine/requirements-muse.txt`)
 
 Run any engine command with `python3 $SKILL_DIR/scripts/rona_engine.py run <module> <args>`: it runs
 `python -m <module>` in the root with the right paths and ends with one JSON line. The engine's own output (its
@@ -44,7 +44,19 @@ them and runs Rona's plan checks on the whole video (sentence starts, the style'
 templates, list mode, the subject's own films) -> `plan.json`. Planner agents plan their own graphics, so Rona's
 separate graphics pass (for Gemini plans) is not run.
 
+## Footage (Rona's fetch)
+`studio.fetch <ID>` finds a clip or picture for every shot of `plan.json`: first the named subject's own films (cut
+into clean takes in `pool/`), then YouTube (Creative Commons first), Wikimedia Commons and Openverse photos, with
+Rona's checks on every pick (titles: trailers, games, re-uploads, stock previews; files: black, still, slides,
+watermarks, burnt-in captions; the same source never twice within 45 s). With `deps --gate on` the picture check
+(SigLIP on CPU) scores each candidate against the line. Results: `media/shot_<n>.*`, `sources.json` (source,
+licence, credit per shot), `rejected.jsonl` (why a pick was refused).
+
+On Muse, `rona_engine.py` sets Rona's own switches (MUSE_ENV): no Chrome login, no community library, yt-dlp kept
+current by `deps` once a day. Website screenshots need the headless Chrome phase 5 installs; until then those shots
+get a photo.
+
 ## Phases still to come
-3. footage (`studio.fetch`), 4. review (`studio.review split/merge` with parallel workers), 5. build and render
-(`studio.hf_build`, `studio.render_parts`, `studio.renderdoctor`, `studio.final_qc`, the sound pass) and the asset
-pack. Until then a Rona row stops at `PLANNED`.
+4. review (`studio.review split/merge` with parallel workers), 5. build and render (`studio.hf_build`,
+`studio.render_parts`, `studio.renderdoctor`, `studio.final_qc`, the sound pass) and the asset pack. Until then a Rona
+row stops at `PLANNED` with its footage.

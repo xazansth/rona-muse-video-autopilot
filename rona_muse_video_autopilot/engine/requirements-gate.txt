@@ -1,0 +1,6 @@
+# The picture check (studio.gate: SigLIP, google/siglip-base-patch16-224, ~800 MB model downloaded once into
+# $WORK/tools/hf). Installed by `rona_engine.py deps --gate on`; torch comes from the CPU-only index (Muse has no GPU).
+torch
+transformers>=4.50,<5     # Rona is built on 4.57: 5.x returns an output object where gate.py expects a tensor
+sentencepiece     # SigLIP's tokenizer
+protobuf          # the tokenizer's file format

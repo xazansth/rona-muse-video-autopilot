@@ -1,6 +1,10 @@
 # Python packages Rona's engine needs on Muse, installed by `rona_engine.py deps` into $WORK/tools/rona_pylib
-# (kept across restarts). Grows phase by phase; each line says which step needs it.
-truststore        # every engine module that downloads (plan_gemini imports it at the top)
-google-genai      # imported at the top of plan_gemini; never called on Muse (no Gemini key: Muse's own agents plan)
-Pillow            # the plan merge's checks (studio.review), contact sheets
-requests          # downloads
+# (kept across restarts). Grows phase by phase; each line says which step needs it. The picture check's packages
+# are in requirements-gate.txt (deps --gate on).
+truststore                # every engine module that downloads (plan_gemini and fetch import it at the top)
+google-genai              # imported at the top of plan_gemini; never called on Muse (no Gemini key: Muse's own agents plan)
+Pillow                    # the plan merge's checks (studio.review), contact sheets, photos
+requests                  # downloads
+yt-dlp[default]           # footage from YouTube (studio.fetch); upgraded once a day by deps
+numpy                     # the footage checks (studio.gate's file checks, clean cuts)
+opencv-python-headless    # the footage checks: black / still / slide / watermark tests on downloaded frames

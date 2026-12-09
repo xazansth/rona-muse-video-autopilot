@@ -58,7 +58,7 @@ add-ons market, membership, bug reports. Muse autopilot's own ffmpeg renderer is
 |---|---|---|
 | 1 | Base repo from Muse Video Autopilot v6.0.4, renamed; Pexels and Pixabay removed | done |
 | 2 | Rona's engine in `engine/`; styles, random pick among fitting styles, planner agents, script method | done |
-| 3 | Footage search: Rona's sources and options, photo fallback | next |
+| 3 | Footage search: Rona's sources and options, photo fallback | done |
 | 4 | Footage review / line check with parallel Muse agents, re-fetch of misses | |
 | 5 | HyperFrames build, sound design, render in parts, render doctor, final QC | |
 | 6 | Repeat check, monetization check, thumbnails, AI B-roll | |
@@ -75,6 +75,15 @@ add-ons market, membership, bug reports. Muse autopilot's own ffmpeg renderer is
   Prune them once phase 5 runs end to end with tests.
 - Asset pack (fonts, sfx, light leaks, backdrops, maps, icons, style pack media; ~450 MB): a public GitHub release,
   downloaded by `rona_engine.py setup` (phase 5).
+
+## Phase 3 notes
+- Footage is Rona's own `studio.fetch`, unchanged. Muse's differences are only Rona's switches, set by
+  `rona_engine.py` (MUSE_ENV): no Chrome login (FETCH_COOKIES_BROWSER=""), no community library (needs a Rona
+  membership), yt-dlp kept current by `deps` once a day instead of Rona's own updater.
+- The picture check (SigLIP) runs on CPU: `deps --gate on` installs CPU torch + transformers; off -> RONA_NO_GATE.
+- Python packages live in `$WORK/tools/rona_pylib/py<version>`: compiled packages only load in the Python they
+  were built for.
+- Website screenshots need headless Chrome (phase 5 installs it with HyperFrames); until then those shots get a photo.
 
 ## How to work on any phase
 Change the code on `main`, test locally with `dev/`, then on Muse with "test the newest version", review the video

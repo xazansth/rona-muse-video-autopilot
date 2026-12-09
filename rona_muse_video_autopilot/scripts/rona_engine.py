@@ -7,8 +7,9 @@ directory (it opens "projects/<slug>/..." relative to it). On Muse that root is 
   python3 rona_engine.py setup [--work W]        make $WORK/rona: the engine's code linked in (symlinks; a copy where the
                                                  OS has none), library/ (the engine's own text files + the asset pack),
                                                  projects/, user_styles/, script_lab/. Safe to run again (after every update).
-  python3 rona_engine.py deps [--work W]         install the engine's Python packages (engine/requirements-muse.txt) into
-                                                 $WORK/tools/rona_pylib (kept across restarts); skips what is installed
+  python3 rona_engine.py deps [--gate on|off]    install the engine's Python packages (engine/requirements-muse.txt) into
+                                                 $WORK/tools/rona_pylib (kept across restarts); skips what is installed,
+                                                 upgrades yt-dlp once a day; --gate on: the picture check too (CPU torch)
   python3 rona_engine.py styles                  every long-form style a video may get (catalog styles + style packs;
                                                  no gta_* / ig_* / stickman / 3D)
   python3 rona_engine.py pick-style --job <dir> [--style <id>] [--fits id,id,...]
@@ -105,14 +106,38 @@ def assets_state(root):
 
 
 def pylib_of(root):
-    return root.parent / "tools" / "rona_pylib"
+    """one folder per Python version: compiled packages (Pillow, numpy, cv2, torch) only load in the Python they were built
+    for (found in testing: a 3.14 Pillow under a 3.12 run -> "cannot import name '_imaging'")"""
+    return root.parent / "tools" / "rona_pylib" / f"py{sys.version_info[0]}{sys.version_info[1]}"
 
 
-def env_of(root):
+# what is different on Muse (Rona's own switches, never an edit of its code):
+MUSE_ENV = {
+    "FETCH_COOKIES_BROWSER": "",     # no Chrome login on Muse: YouTube without cookies (Muse downloads fine without them)
+    "RONA_NO_COMMUNITYLIB": "1",     # the community library needs a Rona membership proof: off
+    "RONA_YTDEPS": "0",              # yt-dlp is kept current by `deps` (into rona_pylib), not by Rona's own pip
+}
+
+
+def gate_ready(root):
+    """the picture check (SigLIP) can run: its packages import from rona_pylib"""
+    r = subprocess.run([sys.executable, "-c", "import torch, transformers"], env=env_of(root, gate=False),
+                       capture_output=True, text=True)
+    return r.returncode == 0
+
+
+def env_of(root, gate=None):
     e = dict(os.environ)
     e["PYTHONPATH"] = os.pathsep.join([str(root), str(pylib_of(root))] + ([e["PYTHONPATH"]] if e.get("PYTHONPATH") else []))
     e.setdefault("PYTHONIOENCODING", "utf-8")
     e["RONA_RUNNER"] = "muse"
+    for k, v in MUSE_ENV.items():
+        e.setdefault(k, v)
+    e["HF_HOME"] = str(root.parent / "tools" / "hf")      # the picture check's model, kept across restarts
+    if gate is None:
+        gate = (root.parent / "tools" / "rona_gate_on").exists()
+    if not gate:
+        e["RONA_NO_GATE"] = "1"
     return e
 
 
@@ -126,30 +151,78 @@ def engine_import(root):
             sys.path.insert(0, p)
 
 
+MODULE_OF = {"Pillow": "PIL", "google-genai": "google.genai", "opencv-python-headless": "cv2", "yt-dlp": "yt_dlp",
+             "open-clip-torch": "open_clip", "scikit-learn": "sklearn"}
+TORCH_CPU = "https://download.pytorch.org/whl/cpu"    # the picture check runs on Muse's CPU: the small CPU-only torch
+
+
+def _reqs(name):
+    out = []
+    for ln in (ENGINE / name).read_text(encoding="utf-8").splitlines():
+        p = ln.split("#")[0].strip()
+        if p:
+            out.append(p)
+    return out
+
+
+def _pip(lib, pkgs, *extra):
+    log("installing into " + str(lib) + ": " + " ".join(pkgs))
+    r = subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "--upgrade", "--target", str(lib), *extra, *pkgs],
+                       capture_output=True, text=True)
+    if r.returncode:
+        raise StepError("rona_deps", "pip failed: " + (r.stderr or r.stdout or "").strip()[-400:], retry=True)
+
+
 def deps(a):
-    """pip install the engine's packages into rona_pylib; a package that imports already is left alone"""
+    """pip install the engine's packages into rona_pylib; a package that imports already is left alone, except yt-dlp:
+    upgraded once a day (YouTube changes often; an old yt-dlp gets 360p or nothing). --gate on: also the picture check
+    (CPU torch + transformers, ~1 GB with its model); off: it is switched off (RONA_NO_GATE)"""
     root = root_of(a)
-    req = ENGINE / "requirements-muse.txt"
-    pkgs = [ln.split("#")[0].strip() for ln in req.read_text(encoding="utf-8").splitlines()]
-    pkgs = [p for p in pkgs if p]
-    mod = {"Pillow": "PIL", "google-genai": "google.genai", "opencv-python-headless": "cv2", "yt-dlp": "yt_dlp"}
     lib = pylib_of(root)
     lib.mkdir(parents=True, exist_ok=True)
-    env = env_of(root)
-    missing = []
-    for p in pkgs:
-        name = re.split(r"[<>=\[ ]", p)[0]
-        r = subprocess.run([sys.executable, "-c", f"import {mod.get(name, name.replace('-', '_'))}"], env=env,
-                           capture_output=True, text=True)
-        if r.returncode:
-            missing.append(p)
-    if missing:
-        log("installing into " + str(lib) + ": " + " ".join(missing))
-        r = subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "--upgrade", "--target", str(lib), *missing],
-                           capture_output=True, text=True)
-        if r.returncode:
-            raise StepError("rona_deps", "pip failed: " + (r.stderr or r.stdout or "").strip()[-400:], retry=True)
-    return {"pylib": str(lib), "installed": missing, "packages": pkgs}
+    env = env_of(root, gate=False)
+    pkgs = _reqs("requirements-muse.txt")
+
+    def missing_of(lst):
+        miss = []
+        for p in lst:
+            name = re.split(r"[<>=\[ ]", p)[0]
+            r = subprocess.run([sys.executable, "-c", f"import {MODULE_OF.get(name, name.replace('-', '_'))}"], env=env,
+                               capture_output=True, text=True)
+            if r.returncode:
+                miss.append(p)
+        return miss
+    installed = []
+    miss = missing_of(pkgs)
+    stamp = root.parent / "tools" / "ytdlp_upgraded"
+    if not stamp.exists() or time.time() - stamp.stat().st_mtime > 86400:
+        miss += [p for p in pkgs if p.startswith("yt-dlp") and p not in miss]
+    if miss:
+        _pip(lib, miss)
+        installed += miss
+    if any(p.startswith("yt-dlp") for p in miss) or not stamp.exists():
+        stamp.write_text(time.strftime("%Y-%m-%d %H:%M"))
+    flag = root.parent / "tools" / "rona_gate_on"
+    gate = "unchanged"
+    if a.gate == "on":
+        gm = missing_of(_reqs("requirements-gate.txt"))
+        torch = [p for p in gm if p.startswith("torch")]
+        if torch:
+            _pip(lib, torch, "--index-url", TORCH_CPU)
+        rest = [p for p in gm if not p.startswith("torch")]
+        if rest:
+            _pip(lib, rest)
+        installed += gm
+        if not gate_ready(root):
+            flag.unlink(missing_ok=True)
+            raise StepError("rona_deps", "the picture check's packages installed but do not import (torch / transformers)",
+                            retry=True)
+        flag.write_text("on")
+        gate = "on"
+    elif a.gate == "off":
+        flag.unlink(missing_ok=True)
+        gate = "off"
+    return {"pylib": str(lib), "installed": installed, "picture_check": "on" if flag.exists() else "off", "gate": gate}
 
 
 def long_form_styles(root):
@@ -308,7 +381,9 @@ def cli():
     ap.add_argument("--work", help="the work folder (default ~/workspace/rona-video-autopilot)")
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("setup")
-    sub.add_parser("deps")
+    p = sub.add_parser("deps")
+    p.add_argument("--gate", choices=["on", "off", "keep"], default="keep",
+                   help="the picture check (SigLIP on CPU): on installs it, off switches it off, keep leaves it as it is")
     sub.add_parser("styles")
     p = sub.add_parser("pick-style")
     p.add_argument("--job", required=True)
