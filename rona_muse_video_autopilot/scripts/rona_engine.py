@@ -116,7 +116,7 @@ def install_assets(root):
     have = read_json(mark, {}) or {}
     got = []
     for folder, name in ASSET_PARTS.items():
-        if have.get(folder) == ASSET_TAG and any((lib / folder).glob("*.*")):
+        if have.get(folder) == ASSET_TAG and any(f.is_file() for f in (lib / folder).rglob("*")):
             continue
         tmp = root.parent / "tools" / f"asset_{name}"
         tmp.parent.mkdir(parents=True, exist_ok=True)
