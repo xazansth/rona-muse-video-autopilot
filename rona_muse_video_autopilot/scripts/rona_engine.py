@@ -105,7 +105,8 @@ def setup(a):
 # library/.assets.json, so setup downloads only what changed.
 ASSET_URL = "https://github.com/xazansth/rona-muse-video-autopilot/releases/download/{tag}/{name}"
 ASSET_TAG = "assets-v1"
-ASSET_PARTS = {"fonts": "fonts.zip"}
+ASSET_PARTS = {"fonts": "fonts.zip", "sfx": "sfx.zip", "fx": "fx.zip", "bg": "bg.zip", "icons": "icons.zip",
+               "maps": "maps.zip", "emoji": "emoji.zip", "style_pack": "style_pack.zip"}
 
 
 def install_assets(root):
@@ -124,7 +125,13 @@ def install_assets(root):
             bad = [n for n in z.namelist() if n.startswith(("/", "\\")) or ".." in Path(n).parts]
             if bad:
                 raise StepError("rona_assets", f"{name} holds unsafe paths: {bad[:3]}", retry=False)
-            z.extractall(lib / folder)
+            for m in z.infolist():                    # never through a link: the engine's own library files are links
+                d = lib / folder / m.filename         # into the skill folder (setup), and win over the pack's copy
+                if m.is_dir() or d.is_symlink():
+                    continue
+                d.parent.mkdir(parents=True, exist_ok=True)
+                with z.open(m) as src, open(d, "wb") as dst:
+                    shutil.copyfileobj(src, dst)
         tmp.unlink(missing_ok=True)
         have[folder] = ASSET_TAG
         write_json(mark, have)
@@ -186,6 +193,63 @@ def engine_import(root):
     for p in (str(pylib_of(root)), str(root)):
         if p not in sys.path:
             sys.path.insert(0, p)
+
+
+def _node_major():
+    node = shutil.which("node")
+    if not node:
+        return 0
+    r = subprocess.run([node, "--version"], capture_output=True, text=True)
+    m = re.match(r"v(\d+)", (r.stdout or "").strip())
+    return int(m.group(1)) if m else 0
+
+
+def _npx():
+    return shutil.which("npx.cmd" if os.name == "nt" else "npx") or shutil.which("npx")
+
+
+def render_tools(a):
+    """what the build and render need besides Python: Node >= 20, HyperFrames (engine/package.json, the version Rona
+    pins) in the root's node_modules, and HyperFrames' headless Chrome. Chrome lives in $WORK/tools/hf_cache (kept
+    across restarts); ~/.cache/hyperframes points there, where HyperFrames and Rona's fetch look for it."""
+    root = root_of(a)
+    if not (root / "package.json").exists():
+        raise StepError("rona_render_tools", "no engine root: run `rona_engine.py setup` first", retry=False)
+    major = _node_major()
+    if major < 20:
+        raise StepError("rona_render_tools", f"Node.js 20 or newer is needed (found {'none' if not major else major}): "
+                        "install Node 22 (NodeSource: `curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash - "
+                        "&& sudo apt-get install -y nodejs`), then run this again", retry=False)
+    cache = root.parent / "tools" / "hf_cache"
+    cache.mkdir(parents=True, exist_ok=True)
+    home_cache = Path.home() / ".cache" / "hyperframes"
+    if not home_cache.exists() and not home_cache.is_symlink():
+        home_cache.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            os.symlink(cache, home_cache, target_is_directory=True)
+        except OSError:                                          # Windows without symlink rights: Chrome stays in ~/.cache
+            pass
+    lock = (root / "package-lock.json").read_bytes() if (root / "package-lock.json").exists() else b""
+    want = __import__("hashlib").sha1((root / "package.json").read_bytes() + lock).hexdigest()
+    mark = root / "node_modules" / ".rona_installed"
+    npm = shutil.which("npm.cmd" if os.name == "nt" else "npm") or shutil.which("npm")
+    installed = False
+    if not (mark.exists() and mark.read_text().strip() == want and (root / "node_modules" / "hyperframes").exists()):
+        log("npm install (HyperFrames) into " + str(root / "node_modules"))
+        r = subprocess.run([npm, "ci" if lock else "install", "--no-audit", "--no-fund", "--loglevel=error"], cwd=root,
+                           capture_output=True, text=True, timeout=1800)
+        if r.returncode:
+            raise StepError("rona_render_tools", "npm install failed: " + (r.stderr or r.stdout or "").strip()[-400:],
+                            retry=True)
+        mark.write_text(want)
+        installed = True
+    r = subprocess.run([_npx(), "--prefix", str(root), "hyperframes", "browser", "ensure"], cwd=root, capture_output=True,
+                       text=True, timeout=1800)
+    if r.returncode:
+        raise StepError("rona_render_tools", "HyperFrames could not get its Chrome: " +
+                        (r.stderr or r.stdout or "").strip()[-400:], retry=True)
+    ver = json.loads((root / "node_modules" / "hyperframes" / "package.json").read_text(encoding="utf-8"))["version"]
+    return {"node": major, "hyperframes": ver, "npm_installed": installed, "chrome": (r.stdout or "").strip()[-200:]}
 
 
 MODULE_OF = {"Pillow": "PIL", "google-genai": "google.genai", "opencv-python-headless": "cv2", "yt-dlp": "yt_dlp",
@@ -413,6 +477,61 @@ def run(a):
     return {"module": a.module, "seconds": round(time.time() - t0, 1)}
 
 
+def deliver(a):
+    """the finished Rona video -> the Muse job folder, where the upload step takes it: out/video.mp4 (the sound pass's
+    <ID>_sd.mp4, else the plain render), CREDITS.md (Rona's footage credits + the music / sound credits), and the final QC"""
+    root = root_of(a)
+    mjob = Path(a.job)
+    slug = mjob.name
+    out = root / "projects" / slug / "out"
+    src = out / f"{slug}_sd.mp4"
+    if not src.exists():
+        if a.need_sound:
+            raise StepError("rona_deliver", f"no sound pass yet: {src.name} is missing (run the sound pass first)", retry=False)
+        src = out / f"{slug}.mp4"
+    if not src.exists():
+        raise StepError("rona_deliver", f"no rendered video in {out} (run render_parts first)", retry=False)
+    py = os.environ.get("RONA_PYTHON") or sys.executable
+    gate = subprocess.run([py, "-m", "studio.cardgate", slug, str(src)], cwd=root, env=env_of(root), capture_output=True,
+                          text=True, errors="replace")
+    if gate.returncode:
+        raise StepError("rona_deliver", "the card gate refused the video: " + (gate.stdout or gate.stderr).strip()[-600:],
+                        retry=False)
+    qc = subprocess.run([py, "-m", "studio.final_qc", str(src), str(out / "qc_sheet.jpg")], cwd=root, env=env_of(root),
+                        capture_output=True, text=True, errors="replace")
+    lines = [ln for ln in (qc.stdout or "").splitlines() if ln.strip()]
+    (mjob / "out").mkdir(parents=True, exist_ok=True)
+    dst = mjob / "out" / "video.mp4"
+    shutil.copyfile(src, dst)
+    parts = []
+    for f in (root / "projects" / slug / "CREDITS.md", root / "projects" / slug / "sound" / "CREDITS.txt"):
+        if f.exists():
+            parts.append(f.read_text(encoding="utf-8", errors="replace").strip())
+    (mjob / "CREDITS.md").write_text(chr(10).join(["", ""]).join(parts) + chr(10), encoding="utf-8")
+    if (out / "qc_sheet.jpg").exists():
+        shutil.copyfile(out / "qc_sheet.jpg", mjob / "out" / "qc_sheet.jpg")
+    # the credits that belong in the video's description: the free-licence sources (Rona's Sources table, every row whose
+    # licence is not "NO free licence") + the music / sound credits - never Rona's private checklist of claimable clips
+    rows = []
+    cred = root / "projects" / slug / "CREDITS.md"
+    for ln in (cred.read_text(encoding="utf-8", errors="replace").splitlines() if cred.exists() else []):
+        c = [x.strip() for x in ln.strip().strip("|").split("|")]
+        if len(c) >= 5 and c[0].isdigit() and "no free licence" not in c[-1].lower() and c[-1]:
+            rows.append(f'"{c[1]}" by {c[2]} ({c[-1]}) {c[3]}')
+    snd = root / "projects" / slug / "sound" / "CREDITS.txt"
+    extra = [ln.strip() for ln in snd.read_text(encoding="utf-8", errors="replace").splitlines() if ln.strip()]         if snd.exists() else []
+    seen = []
+    for r in rows + extra:
+        if r not in seen:
+            seen.append(r)
+    (mjob / "description_credits.txt").write_text(("Credits:" + chr(10) + chr(10).join(seen) + chr(10)) if seen else "",
+                                                   encoding="utf-8")
+    dur = next((float(x.split("=")[1]) for ln in lines for x in ln.split(" | ") if x.startswith("duration=")), None)
+    free = next((ln for ln in parts[0].splitlines() if "carry no free licence" in ln), "") if parts else ""
+    return {"video": str(dst), "from": src.name, "mb": round(dst.stat().st_size / 1e6, 1), "duration": dur,
+            "qc": lines, "card_gate": "ok", "not_free_licence": free.strip()}
+
+
 def cli():
     ap = argparse.ArgumentParser()
     ap.add_argument("--work", help="the work folder (default ~/workspace/rona-video-autopilot)")
@@ -422,6 +541,10 @@ def cli():
     p.add_argument("--gate", choices=["on", "off", "keep"], default="keep",
                    help="the picture check (SigLIP on CPU): on installs it, off switches it off, keep leaves it as it is")
     sub.add_parser("styles")
+    sub.add_parser("render-tools")
+    p = sub.add_parser("deliver")
+    p.add_argument("--job", required=True, help="the Muse job folder ($WORK/jobs/<ID>)")
+    p.add_argument("--need-sound", action="store_true", help="refuse a video without its sound pass")
     p = sub.add_parser("pick-style")
     p.add_argument("--job", required=True)
     p.add_argument("--style", default="")
@@ -432,7 +555,7 @@ def cli():
     p.add_argument("--title", default="")
     p.add_argument("--captions", choices=["on", "off"], default="off")
     p.add_argument("--sfx", choices=["on", "off"], default="on")
-    p.add_argument("--licence", choices=["auto", "cc", "any"], default="auto")
+    p.add_argument("--licence", choices=["auto", "cc", "any"], default="cc")
     p.add_argument("--match", choices=["exact", "fast"], default="exact")
     p.add_argument("--effort", choices=["full", "fast"], default="full")
     p.add_argument("--ai-broll", choices=["off", "few", "some"], default="off")
@@ -442,7 +565,8 @@ def cli():
     p.add_argument("module")
     p.add_argument("args", nargs=argparse.REMAINDER)
     a = ap.parse_args()
-    return {"setup": setup, "deps": deps, "styles": styles, "pick-style": pick_style, "job": job, "run": run}[a.cmd](a)
+    return {"setup": setup, "deps": deps, "styles": styles, "pick-style": pick_style, "job": job, "run": run,
+            "render-tools": render_tools, "deliver": deliver}[a.cmd](a)
 
 
 if __name__ == "__main__":

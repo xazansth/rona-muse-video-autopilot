@@ -179,8 +179,8 @@
         ],
         [
           "footage_licence",
-          "auto",
-          "engine rona: auto = Creative Commons for ordinary b-roll, every licence for a named subject or a commentary video | cc = Creative Commons only | any = every licence"
+          "cc",
+          "engine rona: cc = Creative Commons and public domain only (safe for monetization, recommended) | auto = also a named subject's own films under any licence (they can be claimed: CREDITS.md lists them) | any = every licence"
         ],
         [
           "footage_match",

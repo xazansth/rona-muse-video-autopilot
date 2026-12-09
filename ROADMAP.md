@@ -60,7 +60,7 @@ add-ons market, membership, bug reports. Muse autopilot's own ffmpeg renderer is
 | 2 | Rona's engine in `engine/`; styles, random pick among fitting styles, planner agents, script method | done |
 | 3 | Footage search: Rona's sources and options, photo fallback | done |
 | 4 | Footage review / line check with parallel Muse agents, re-fetch of misses | done |
-| 5 | HyperFrames build, sound design, render in parts, render doctor, final QC | |
+| 5 | HyperFrames build, sound design, render in parts, render doctor, final QC | done |
 | 6 | Repeat check, monetization check, thumbnails, AI B-roll | |
 | 7 | One test video per style family on Muse, reviewed frame by frame, then `stable` | |
 
@@ -91,6 +91,17 @@ add-ons market, membership, bug reports. Muse autopilot's own ffmpeg renderer is
 - The contact sheets need Rona's fonts, so the asset pack started here: release `assets-v1` holds `fonts.zip`
   (Google Fonts, OFL / Apache, licences inside). `rona_engine.py setup` installs parts listed in ASSET_PARTS once and
   records them in `library/.assets.json`. Phase 5 adds the other folders to the release (licences checked per folder).
+
+## Phase 5 notes
+- The render is Rona's `render_parts --detach`; Muse polls `app.status check`. `render-tools` installs Node packages
+  (HyperFrames 0.7.111, as Rona pins it) and HyperFrames' Chrome into `$WORK/tools/hf_cache`.
+- Asset pack: release `assets-v1` now holds every folder the build reads (fonts, sfx, fx, bg, icons, maps, emoji,
+  Collage Paper textures); the owner confirmed the rights to the unlicensed-looking folders (fx, bg, icons, textures).
+  Stock clips (no stock footage) and style-pack preview videos are left out.
+- `footage_licence` default is `cc`: Rona's `auto` took 6 of 9 test shots from standard-licence uploads (claimable).
+- `deliver` keeps Rona's private list of claimable clips out of the description (`description_credits.txt`).
+- Sound designers sometimes skip the music bed: the skill adds one with `sounddesign music` when cues.json has none.
+- `engine` stays `muse` by default until test videos on Muse pass (phase 7).
 
 ## How to work on any phase
 Change the code on `main`, test locally with `dev/`, then on Muse with "test the newest version", review the video

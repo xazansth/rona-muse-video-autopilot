@@ -3,6 +3,6 @@ title: Rona Muse Video Autopilot
 description: Turns Google Sheet rows (title, script or voice-over) into finished, styled 16:9 faceless videos in Google Drive, on a twice-daily schedule with no questions.
 category: video
 include_in_prompt: true
-version: 0.4.0
+version: 0.5.0
 author: xazansth
 license: MIT

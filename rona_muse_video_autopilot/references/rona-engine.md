@@ -65,10 +65,26 @@ the changed shots; `hardmiss` + one card-picker worker + `cards` place what is s
 then a device of the style, a text card last).
 
 ## Asset pack
-Public release `assets-v1` of this repo: `fonts.zip` (phase 4). `setup` downloads the parts in `ASSET_PARTS` once into
+Public release `assets-v1` of this repo (~285 MB): fonts, sfx (CC0 / Kenney), fx (light leaks, film burns, money rain),
+bg (backdrop loops), icons, maps (NASA, Natural Earth, GeoNames), emoji, the Collage Paper textures. Rona's stock clips
+and style-pack preview videos are left out. `setup` downloads the parts in `ASSET_PARTS` once into
 `$WORK/rona/library/<folder>/` (`library/.assets.json` records them).
 
-## Phases still to come
-5. build and render (`studio.hf_build`,
-`studio.render_parts`, `studio.renderdoctor`, `studio.final_qc`, the sound pass) and the asset pack. Until then a Rona
-row stops at `PLANNED` with its footage reviewed.
+## Build, render, sound, delivery
+`studio.render_parts <ID> --detach` slices the video into ~1-minute parts, builds each part's HyperFrames page
+(`hf_build`: the style's templates, footage, photo treatments, captions), renders several parts at once in headless
+Chrome, joins them and runs QC; its render doctor finds every black / frozen moment and fixes it (re-render, re-cut).
+`render-tools` installs what it needs: Node >= 20, HyperFrames (the version Rona pins, engine/package.json) and its
+Chrome (`$WORK/tools/hf_cache`, linked from `~/.cache/hyperframes`).
+
+The sound pass is Rona's sound design: `brief` -> one designer worker (three for a video over 6 minutes, then `merge`)
+picks every sound by file name -> a Kevin MacLeod music bed (CC BY 4.0) -> `gaps` + a gap-filler worker -> `check` ->
+`apply` -> `<ID>_sd.mp4` at -14 LUFS.
+
+`rona_engine.py deliver` runs the card gate and the final QC and hands `out/video.mp4`, `CREDITS.md` and
+`description_credits.txt` (free-licence sources + music only) to the Drive upload, which is the `muse` engine's.
+
+## Licences and monetization
+`footage_licence` = `cc` (the default) keeps every clip Creative Commons or public domain. `auto` also takes a named
+subject's own films under the standard YouTube licence (Rona's own default): they look right but their owners can
+claim the video; CREDITS.md lists them first and the row's Notes says how many.

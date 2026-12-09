@@ -35,7 +35,7 @@ One Google Sheet controls everything. **`sheet_schema.json` is the exact definit
 
 ### Status rules
 - **Picked up by a run:** blank, `NEW`, `REDO`, `ERROR` with Attempts < 3, and `RUNNING` with `Updated At` older than 26 hours (a run that died).
-- **Never touched:** `DONE`, `FAILED`, `SKIP`, `PLANNED` (engine `rona` for now: the shot plan is ready, footage and render come in later phases), and `RUNNING` updated within 26 hours.
+- **Never touched:** `DONE`, `FAILED`, `SKIP`, `PLANNED` (left by earlier versions of the `rona` engine: set `REDO` to make it), and `RUNNING` updated within 26 hours.
 - **Waiting for the PC relay:** `RUNNING` with `Step` = `upload: waiting for PC relay`. Never made again; every run only checks whether the PC has put the full video in its folder (SKILL.md "Relay check"), and after 24 hours (or when the PC has been off for 6 hours) it uploads a smaller copy instead.
 - `REDO`: make the video again from scratch (job folder cleared, Attempts reset).
 - `ERROR` → `FAILED` after the 3rd failed attempt, or straight away for an input problem. Fix the cause, then set `REDO`.
@@ -49,7 +49,7 @@ Every key, its default and its meaning are in `sheet_schema.json`. The main ones
 - **Limits:** `max_videos_per_run`, `ai_images_max_per_video`
 - **Big videos:** `pc_relay` (`off` default; `on` = videos over 1 GB are uploaded in pieces and joined back to full size by your always-on PC, see `pc_relay/README.md` on GitHub)
 - **Script:** `language`, `channel_notes`
-- **Engine:** `engine` (`muse` default: Muse autopilot's own editor; `rona`: Rona Studio's engine, still being built: it stops after the shot plan), and its options `rona_default_style`, `footage_licence`, `footage_match`, `effort`, `ai_broll`
+- **Engine:** `engine` (`muse` default: Muse autopilot's own editor; `rona`: Rona Studio's whole pipeline: plan, footage, review, render, sound), and its options `rona_default_style`, `footage_licence`, `footage_match`, `effort`, `ai_broll`
 - **Upkeep:** `auto_update`, `update_channel` (`stable`: only versions proven by a real test video; `main`: the newest, untested work)
 - **Managed by Muse, don't edit:** `run_lock`, `last_run`, `render_speed`, `skill_version`, `schema_version`
 

@@ -11,11 +11,11 @@ A skill for [Muse](https://muse.ai) that turns a Google Sheet into finished, pro
 | 2 | Rona's engine in the skill (`engine/`), its 22 long-form styles picked at random among the ones that fit, Rona's planner agents (split, parallel workers, merge), Script Reaper method. Settings `engine` = `rona` runs it; rows stop at `PLANNED` until phase 5 | done |
 | 3 | Rona's footage search (`studio.fetch`: the subject's own films, YouTube, Wikimedia, Openverse) with its clip checks and the CPU picture check; no cookies or proxy. Rona rows stop at `PLANNED` with footage | done |
 | 4 | Rona's team review (line check by parallel Muse workers, redo of misses, a 2nd look, hard-miss fill); fonts published as the first part of the asset pack | done |
-| 5 | HyperFrames scene build, sound design, render in parts, render doctor, final QC | next |
-| 6 | Repeat check, YouTube monetization check, thumbnails, AI B-roll | planned |
+| 5 | Rona's render in parts (HyperFrames + Chrome), render doctor, sound design with parallel workers, card gate and final QC, Drive upload; the full asset pack | done |
+| 6 | Repeat check, YouTube monetization check, thumbnails, AI B-roll | next |
 | 7 | Test videos per style family, then `stable` | planned |
 
-See [ROADMAP.md](ROADMAP.md) for the plan and [rona-engine.md](rona_muse_video_autopilot/references/rona-engine.md) for how Rona's engine runs on Muse. The default `engine` setting stays `muse` (Muse autopilot's own editor, which works end to end) until phase 5; its footage comes from Wikimedia Commons, Openverse, Internet Archive, NASA, your own clips and AI33 images.
+See [ROADMAP.md](ROADMAP.md) for the plan and [rona-engine.md](rona_muse_video_autopilot/references/rona-engine.md) for how Rona's engine runs on Muse. The default `engine` setting stays `muse` (Muse autopilot's own editor, proven on Muse) until test videos with `rona` pass on Muse (phase 7); its footage comes from Wikimedia Commons, Openverse, Internet Archive, NASA, your own clips and AI33 images.
 
 Add a row with a **title**, or a title plus your **script** or your **voice-over**. Twice a day Muse picks up new rows and does the rest:
 1. Researches and writes the script (title-only rows)
