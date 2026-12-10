@@ -103,6 +103,23 @@ add-ons market, membership, bug reports. Muse autopilot's own ffmpeg renderer is
 - Sound designers sometimes skip the music bed: the skill adds one with `sounddesign music` when cues.json has none.
 - `engine` stays `muse` by default until test videos on Muse pass (phase 7).
 
+## First Muse test (2026-12-10, V0001, 3 min, USS Iowa, Dispatch style)
+
+DONE: in Drive with sound (-14.2 LUFS), credits and QC sheet; quality 90/100. Times: footage 29 min (44 shots), review split 53 s,
+render 3 parts of 12-18 min (2 h 50 min wall clock with restarts), sound 1 min apply, deliver 2 min 40 s, upload 1 min 23 s.
+
+Found and fixed (all on main): /tmp is a 512 MB tmpfs (pip, render: TMPDIR under $WORK); HyperFrames telemetry card; numpy 2.5 /
+OS scipy / OpenCV 5 broke the picture check and face finder (Rona's pins, rona_pylib-only version check, YuNet model vendored);
+style_pack re-downloaded every setup; soundfile/librosa missing; a run ended its turn after a background step; Muse restarts
+killed detached steps (restart rule); Sheets connector pauses stopped the run (batched writes, wait out the pause); render sized
+from the host's RAM, not the container's (cgroup limit -> RONA_RENDER_WORKERS / RONA_PART_VIDEOS); YouTube search fallback
+through the Data API (custom.youtube).
+
+Not fixed, for later: Muse's outbound network was down ~1 h 15 min (nothing to fix in the skill: steps wait it out); Rona has no
+"YouTube unreachable" switch for one connection, so a dead YouTube costs 2 min 41 s a search (an upstream Rona change); the GTA 6
+tier prints a harmless error in hardmiss (no switch in Rona); `update.py apply --channel stable` fails while there is no stable
+branch (phase 7 makes it). The test video kept 25 weak shots (the redo could not search during the outage) and a 1.3 s freeze.
+
 ## How to work on any phase
 Change the code on `main`, test locally with `dev/`, then on Muse with "test the newest version", review the video
 frame by frame, and only then move it to `stable`. Run `python rona_muse_video_autopilot/scripts/selftest.py`
