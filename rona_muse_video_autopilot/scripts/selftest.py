@@ -195,6 +195,15 @@ def live(checks):
         import motion
         return motion.setup(types.SimpleNamespace(work=None))["motion"]
     check("motion", motion_check, checks, required=False)
+
+    def youtube_api():    # optional: the footage search's fallback key (custom.youtube); 1 quota unit, not a 100-unit search
+        import creds
+        if not creds.available("custom.youtube"):
+            return "no key (optional)"
+        r = http("https://youtube.googleapis.com/youtube/v3/videos?part=id&id=jNQXAC9IVRw", "youtube_api",
+                 auth="custom.youtube", timeout=20, tries=2)
+        return "key works" if (r or {}).get("items") is not None else "unexpected answer"
+    check("youtube_api", youtube_api, checks, required=False)
     check("openverse", lambda: http("https://api.openverse.org/v1/images/?q=winter&license=cc0,pdm,by&page_size=1",
                                      "openverse").get("result_count", 0) > 0, checks, required=False)
     check("wikimedia", lambda: bool(http("https://commons.wikimedia.org/w/api.php?action=query&format=json&meta=siteinfo",
