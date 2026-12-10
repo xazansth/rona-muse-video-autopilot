@@ -84,6 +84,14 @@ picks every sound by file name -> a Kevin MacLeod music bed (CC BY 4.0) -> `gaps
 `rona_engine.py deliver` runs the card gate and the final QC and hands `out/video.mp4`, `CREDITS.md` and
 `description_credits.txt` (free-licence sources + music only) to the Drive upload, which is the `muse` engine's.
 
+## Waiting for a background step
+
+`rona_engine.py wait <ID> [--max-min 45]` blocks until the video's engine processes (`studio.fetch`, `studio.review`,
+`studio.render_parts`, `studio.renderdoctor`, `studio.sounddesign`, `studio.plan_agents` with that ID on their command line, read
+from /proc) have all ended, printing the newest `[progress]` line every 5 minutes. It returns `{"state": "done"}`, or
+`{"state": "running"}` at the time limit (start it again). Run it as Muse's own background command after every detached step:
+its end is what wakes the run, since a detached process that finishes wakes nothing.
+
 ## Licences and monetization
 `footage_licence` = `cc` (the default) keeps every clip Creative Commons or public domain. `auto` also takes a named
 subject's own films under the standard YouTube licence (Rona's own default): they look right but their owners can

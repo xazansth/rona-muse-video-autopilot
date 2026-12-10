@@ -645,6 +645,73 @@ def deliver(a):
             "qc": lines, "card_gate": "ok", "not_free_licence": free.strip()}
 
 
+ENGINE_STEP = re.compile(r"-m\s+studio\.(fetch|review|render_parts|renderdoctor|sounddesign|plan_agents)\b")
+
+
+def _engine_procs(slug):
+    """[(pid, module)] of the engine steps running for this video (any python -m studio.<step> ... <slug> ...), read from /proc"""
+    out = []
+    for d in Path("/proc").iterdir():
+        if not d.name.isdigit():
+            continue
+        try:
+            args = (d / "cmdline").read_bytes().split(b"\0")
+        except OSError:
+            continue
+        cmd = " ".join(x.decode("utf-8", "replace") for x in args if x)
+        m = ENGINE_STEP.search(cmd)
+        if m and slug in cmd.split():
+            out.append((int(d.name), m.group(1)))
+    return out
+
+
+def _last_progress(root, slug):
+    """the newest [progress] / [review] / [render] line of the video's logs (what the step is doing now)"""
+    best, t = "", 0.0
+    for f in list((root / "projects" / slug).glob("*.log")) + list((root.parent / "jobs" / slug / "logs").glob("*.log")):
+        try:
+            if f.stat().st_mtime < t:
+                continue
+            lines = [ln for ln in f.read_text(encoding="utf-8", errors="replace").splitlines()[-200:]
+                     if ln.startswith(("[progress]", "[review]", "[render]", "[doctor]"))]
+        except OSError:
+            continue
+        if lines:
+            best, t = f"{f.name}: {lines[-1][:240]}", f.stat().st_mtime
+    return best
+
+
+def wait(a):
+    """blocks until the video's background engine steps (fetch, review redo, render_parts, the doctor, the sound pass) have ended,
+    at most --max-min minutes -> {"state": "done" | "running", ...}. Run it as Muse's own background command after starting a
+    detached step: its end wakes the run. Found in the second Muse test: a Muse turn ends when it replies, and a detached process
+    that finishes wakes nothing (the redo was done at 15:18; the run went on at 16:21, when a person wrote)"""
+    if not Path("/proc").exists():
+        raise StepError("rona_wait", "wait reads /proc: it runs on Muse (Linux) only", retry=False)
+    root = root_of(a)
+    start = time.time()
+    seen = set()
+    last_said = 0.0
+    while True:
+        procs = _engine_procs(a.slug)
+        seen.update(m for _, m in procs)
+        if not procs:
+            state = "done"
+            break
+        if time.time() - start > a.max_min * 60:
+            state = "running"
+            break
+        if time.time() - last_said > 300:               # a line every 5 min: the command's own output shows it is alive
+            log(f"{a.slug}: {', '.join(sorted(set(m for _, m in procs)))} running ({(time.time() - start) / 60:.0f} min) - "
+                + (_last_progress(root, a.slug) or "no progress line yet"))
+            last_said = time.time()
+        time.sleep(max(5, a.every))
+    return {"slug": a.slug, "state": state, "waited_min": round((time.time() - start) / 60, 1),
+            "steps_seen": sorted(seen), "last": _last_progress(root, a.slug),
+            "next": "the step ended: read its result (app.status check / its log), then go on" if state == "done"
+            else "still running: run wait again (as a background command)"}
+
+
 def cli():
     ap = argparse.ArgumentParser()
     ap.add_argument("--work", help="the work folder (default ~/workspace/rona-video-autopilot)")
@@ -674,12 +741,16 @@ def cli():
     p.add_argument("--ai-broll", choices=["off", "few", "some"], default="off")
     p.add_argument("--rules", default="", help="the row's Notes + Settings.channel_notes: Rona's member rules (they beat the "
                    "style's defaults)")
+    p = sub.add_parser("wait")
+    p.add_argument("slug", help="the video's ID (V0002)")
+    p.add_argument("--max-min", type=float, default=45, help="return 'running' after this long (then run it again)")
+    p.add_argument("--every", type=float, default=20, help="seconds between checks")
     p = sub.add_parser("run")
     p.add_argument("module")
     p.add_argument("args", nargs=argparse.REMAINDER)
     a = ap.parse_args()
     return {"setup": setup, "deps": deps, "styles": styles, "pick-style": pick_style, "job": job, "run": run,
-            "render-tools": render_tools, "deliver": deliver}[a.cmd](a)
+            "render-tools": render_tools, "deliver": deliver, "wait": wait}[a.cmd](a)
 
 
 if __name__ == "__main__":
