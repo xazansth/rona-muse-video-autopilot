@@ -84,6 +84,13 @@ picks every sound by file name -> a Kevin MacLeod music bed (CC BY 4.0) -> `gaps
 `rona_engine.py deliver` runs the card gate and the final QC and hands `out/video.mp4`, `CREDITS.md` and
 `description_credits.txt` (free-licence sources + music only) to the Drive upload, which is the `muse` engine's.
 
+## A capped redo
+
+`rona_engine.py redo-pick <ID> [--max 40]` ranks the review's misses (`review/misses.json`) for the redo: no footage at all,
+then hard misses, then soft, the longest on screen first within each. It returns `redo` (the ids to search again, at most
+`--max`) and `left` (they keep their clip and go to hardmiss / cards). A redo searches hard shots at about 2.5 minutes each on
+Muse, so 40 is about 1.5 hours and a 10-minute video stays inside one 12-hour schedule slot.
+
 ## Waiting for a background step
 
 `rona_engine.py wait <ID> [--max-min 45]` blocks until the video's engine processes (`studio.fetch`, `studio.review`,

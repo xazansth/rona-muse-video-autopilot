@@ -712,6 +712,44 @@ def wait(a):
             else "still running: run wait again (as a background command)"}
 
 
+REDO_MAX = 40          # about 1.5 h on Muse: a redo searches hard shots at ~2.5 min each (V0003: 104 misses = ~4 h + 3.5 h render)
+
+
+def redo_pick(a):
+    """the review's misses ranked for a capped redo -> {"redo": "3,7,..." (the --max worst), "left": [...]}. Worst first: no
+    footage at all, then hard misses, then soft; within each the longest on screen. The left ones keep their clip and go on to
+    hardmiss / cards. Found in the third Muse test: a hard topic (1919) gave 104 misses, ~4 h of redo, and the video would
+    have run past the next schedule slot."""
+    proj = root_of(a) / "projects" / a.slug
+    plan = json.loads((proj / "plan.json").read_text(encoding="utf-8"))
+    try:
+        misses = json.loads((proj / "review" / "misses.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        raise StepError("rona_redo_pick", f"no review/misses.json for {a.slug}: run the review's merge first", retry=False)
+    shots = plan.get("shots") or []
+    try:
+        total = float(json.loads((proj / "words.json").read_text(encoding="utf-8"))["duration"]) + 0.4
+    except (OSError, ValueError, KeyError):
+        total = (shots[-1]["start"] + 4.0) if shots else 0.0
+    dur = {str(s["id"]): (shots[i + 1]["start"] if i + 1 < len(shots) else total) - s["start"] for i, s in enumerate(shots)}
+    rows = []
+    for m in misses if isinstance(misses, list) else []:
+        if m.get("ok"):
+            continue
+        sid = str(m.get("id", "")).lstrip("#")
+        if not sid.isdigit():
+            continue
+        none = "no footage" in str(m.get("problem", "")).lower()
+        rank = 0 if none else 1 if m.get("severity") == "hard" else 2
+        rows.append((rank, -dur.get(sid, 0.0), int(sid)))
+    rows.sort()
+    ids = [r[2] for r in rows]
+    take, left = ids[:a.max], ids[a.max:]
+    return {"slug": a.slug, "misses": len(ids), "redo": ",".join(map(str, take)), "redo_count": len(take),
+            "left": left, "next": (f"rona_engine.py run studio.review redo {a.slug} {','.join(map(str, take))} --detach"
+                                   if take else "nothing to redo")}
+
+
 def cli():
     ap = argparse.ArgumentParser()
     ap.add_argument("--work", help="the work folder (default ~/workspace/rona-video-autopilot)")
@@ -741,6 +779,9 @@ def cli():
     p.add_argument("--ai-broll", choices=["off", "few", "some"], default="off")
     p.add_argument("--rules", default="", help="the row's Notes + Settings.channel_notes: Rona's member rules (they beat the "
                    "style's defaults)")
+    p = sub.add_parser("redo-pick")
+    p.add_argument("slug")
+    p.add_argument("--max", type=int, default=REDO_MAX, help="the most shots one redo searches again")
     p = sub.add_parser("wait")
     p.add_argument("slug", help="the video's ID (V0002)")
     p.add_argument("--max-min", type=float, default=45, help="return 'running' after this long (then run it again)")
@@ -750,7 +791,7 @@ def cli():
     p.add_argument("args", nargs=argparse.REMAINDER)
     a = ap.parse_args()
     return {"setup": setup, "deps": deps, "styles": styles, "pick-style": pick_style, "job": job, "run": run,
-            "render-tools": render_tools, "deliver": deliver, "wait": wait}[a.cmd](a)
+            "render-tools": render_tools, "deliver": deliver, "wait": wait, "redo-pick": redo_pick}[a.cmd](a)
 
 
 if __name__ == "__main__":
