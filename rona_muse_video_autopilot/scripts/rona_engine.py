@@ -254,8 +254,6 @@ def render_tools(a):
     return {"node": major, "hyperframes": ver, "npm_installed": installed, "chrome": (r.stdout or "").strip()[-200:]}
 
 
-MODULE_OF = {"Pillow": "PIL", "google-genai": "google.genai", "opencv-python-headless": "cv2", "yt-dlp": "yt_dlp",
-             "open-clip-torch": "open_clip", "scikit-learn": "sklearn"}
 TORCH_CPU = "https://download.pytorch.org/whl/cpu"    # the picture check runs on Muse's CPU: the small CPU-only torch
 
 
@@ -268,14 +266,48 @@ def _reqs(name):
     return out
 
 
+def _pins():
+    """the pinned lines of both requirement files (a version given, no extras): pip's constraints"""
+    return [p for p in _reqs("requirements-muse.txt") + _reqs("requirements-gate.txt") if re.search(r"[<>=]", p) and "[" not in p]
+
+
+def _norm(name):
+    return re.sub(r"[-_.]+", "-", name).lower()
+
+
+def _missing(lib, lst):
+    """the requirement lines that rona_pylib itself does not meet: not installed THERE, or a version outside the line's range
+    (found on Muse: the system's own scipy 1.11 counted as installed and broke under rona_pylib's numpy; OpenCV 5 has no face
+    finder). Only rona_pylib counts: the OS's packages are never used for the engine's pins."""
+    import importlib.metadata as md
+    try:
+        from packaging.requirements import Requirement
+    except ImportError:
+        from pip._vendor.packaging.requirements import Requirement
+    have = {}
+    for d in md.distributions(path=[str(lib)]):
+        n = d.metadata["Name"]
+        if n:
+            have[_norm(n)] = d.version
+    miss = []
+    for p in lst:
+        r = Requirement(p)
+        v = have.get(_norm(r.name))
+        if v is None or (r.specifier and not r.specifier.contains(v, prereleases=True)):
+            miss.append(p)
+    return miss
+
+
 def _pip(lib, pkgs, *extra):
     """pip into lib; its temp files go next to it, not /tmp (found on Muse: torch's ~1 GB unpack filled the small /tmp)"""
     log("installing into " + str(lib) + ": " + " ".join(pkgs))
     tmp = lib.parent.parent / "pip-tmp"
     tmp.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, TMPDIR=str(tmp), TEMP=str(tmp), TMP=str(tmp))
+    pins = tmp / "pins.txt"          # every pip call keeps the pinned versions (found on Muse: the picture check's install
+    pins.write_text(chr(10).join(_pins()) + chr(10), encoding="utf-8")   # pulled numpy 2.5, which the face / gate code cannot use)
     r = subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "--upgrade", "--no-cache-dir", "--target", str(lib),
-                        *extra, *pkgs], capture_output=True, text=True, env=env)
+                        "-c", str(pins), *extra, *pkgs], capture_output=True, text=True, env=env)
     shutil.rmtree(tmp, ignore_errors=True)
     if r.returncode:
         raise StepError("rona_deps", "pip failed: " + (r.stderr or r.stdout or "").strip()[-400:], retry=True)
@@ -283,7 +315,8 @@ def _pip(lib, pkgs, *extra):
 
 def deps(a):
     """pip install the engine's packages into rona_pylib; a package that imports already is left alone, except yt-dlp:
-    upgraded once a day (YouTube changes often; an old yt-dlp gets 360p or nothing). --gate on: also the picture check
+    upgraded once a day (YouTube changes often; an old yt-dlp gets 360p or nothing). "Already there" means installed in
+    rona_pylib at a version the requirement line allows. --gate on: also the picture check
     (CPU torch + transformers, ~1 GB with its model); off: it is switched off (RONA_NO_GATE)"""
     root = root_of(a)
     lib = pylib_of(root)
@@ -292,14 +325,7 @@ def deps(a):
     pkgs = _reqs("requirements-muse.txt")
 
     def missing_of(lst):
-        miss = []
-        for p in lst:
-            name = re.split(r"[<>=\[ ]", p)[0]
-            r = subprocess.run([sys.executable, "-c", f"import {MODULE_OF.get(name, name.replace('-', '_'))}"], env=env,
-                               capture_output=True, text=True)
-            if r.returncode:
-                miss.append(p)
-        return miss
+        return _missing(lib, lst)
     installed = []
     miss = missing_of(pkgs)
     stamp = root.parent / "tools" / "ytdlp_upgraded"
