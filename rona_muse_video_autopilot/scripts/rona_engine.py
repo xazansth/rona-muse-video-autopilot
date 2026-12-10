@@ -377,40 +377,54 @@ def _pip(lib, pkgs, *extra):
         raise StepError("rona_deps", "pip failed: " + (r.stderr or r.stdout or "").strip()[-400:], retry=True)
 
 
+IMPORT_OF = {"truststore": "truststore", "google-genai": "google.genai", "Pillow": "PIL", "requests": "requests",
+             "yt-dlp": "yt_dlp", "numpy": "numpy", "scipy": "scipy", "opencv-python-headless": "cv2", "soundfile": "soundfile",
+             "librosa": "librosa", "torch": "torch", "transformers": "transformers", "sentencepiece": "sentencepiece",
+             "protobuf": "google.protobuf"}
+
+
+def _broken(root, lst):
+    """the requirement lines whose module does not import from rona_pylib although pip's record of it is there. Found in the
+    second Muse test: pip --target --upgrade replaces a whole top-level folder, and protobuf and google-genai share google/ -
+    installing one deleted the other's files, its dist-info stayed ("requires the protobuf library but it was not found")."""
+    names = {p: IMPORT_OF.get(re.split(r"[<>=\[ ]", p)[0], re.split(r"[<>=\[ ]", p)[0].replace("-", "_")) for p in lst}
+    code = ("import importlib, sys\nbad = []\nfor p, m in %r.items():\n    try:\n        importlib.import_module(m)\n"
+            "    except Exception:\n        bad.append(p)\nprint('\\n'.join(bad))") % names
+    r = subprocess.run([sys.executable, "-c", code], env=env_of(root, gate=False), capture_output=True, text=True)
+    return [x for x in (r.stdout or "").splitlines() if x.strip()] if r.returncode == 0 else list(lst)
+
+
 def deps(a):
-    """pip install the engine's packages into rona_pylib; a package that imports already is left alone, except yt-dlp:
-    upgraded once a day (YouTube changes often; an old yt-dlp gets 360p or nothing). "Already there" means installed in
-    rona_pylib at a version the requirement line allows. --gate on: also the picture check
-    (CPU torch + transformers, ~1 GB with its model); off: it is switched off (RONA_NO_GATE)"""
+    """pip install the engine's packages into rona_pylib. Already there = installed in rona_pylib at a version the requirement
+    line allows AND importing from it. When anything is missing, EVERY line is installed in one pip call (one call writes each
+    shared folder such as google/ once: separate calls deleted each other's files). yt-dlp alone is upgraded once a day
+    (YouTube changes often; an old yt-dlp gets 360p or nothing). --gate on: also the picture check (CPU torch + transformers +
+    its model, ~1 GB); off: it is switched off (RONA_NO_GATE)"""
     root = root_of(a)
     lib = pylib_of(root)
     lib.mkdir(parents=True, exist_ok=True)
-    env = env_of(root, gate=False)
-    pkgs = _reqs("requirements-muse.txt")
-
-    def missing_of(lst):
-        return _missing(lib, lst)
-    installed = []
-    miss = missing_of(pkgs)
-    stamp = root.parent / "tools" / "ytdlp_upgraded"
-    if not stamp.exists() or time.time() - stamp.stat().st_mtime > 86400:
-        miss += [p for p in pkgs if p.startswith("yt-dlp") and p not in miss]
-    if miss:
-        _pip(lib, miss)
-        installed += miss
-    if any(p.startswith("yt-dlp") for p in miss) or not stamp.exists():
-        stamp.write_text(time.strftime("%Y-%m-%d %H:%M"))
     flag = root.parent / "tools" / "rona_gate_on"
+    want_gate = a.gate == "on" or (a.gate != "off" and flag.exists())
+    pkgs = _reqs("requirements-muse.txt") + (_reqs("requirements-gate.txt") if want_gate else [])
+    miss = _missing(lib, pkgs)
+    miss += [p for p in _broken(root, [p for p in pkgs if p not in miss]) if p not in miss]
+    installed = []
+    if miss:
+        extra = ("--index-url", TORCH_CPU, "--extra-index-url", "https://pypi.org/simple") if want_gate else ()
+        _pip(lib, pkgs, *extra)                     # all of them, once (torch: the CPU build first, the rest from PyPI)
+        installed = miss
+        still = _missing(lib, pkgs) + _broken(root, pkgs)
+        if still:
+            raise StepError("rona_deps", "installed but still missing or not importing: " + ", ".join(sorted(set(still))),
+                            retry=True)
+    stamp = root.parent / "tools" / "ytdlp_upgraded"
+    if miss or not stamp.exists() or time.time() - stamp.stat().st_mtime > 86400:
+        if not miss:
+            _pip(lib, [p for p in pkgs if p.startswith("yt-dlp")])   # yt_dlp has its own folder: safe alone
+            installed.append("yt-dlp (daily upgrade)")
+        stamp.write_text(time.strftime("%Y-%m-%d %H:%M"))
     gate = "unchanged"
     if a.gate == "on":
-        gm = missing_of(_reqs("requirements-gate.txt"))
-        torch = [p for p in gm if p.startswith("torch")]
-        if torch:
-            _pip(lib, torch, "--index-url", TORCH_CPU)
-        rest = [p for p in gm if not p.startswith("torch")]
-        if rest:
-            _pip(lib, rest)
-        installed += gm
         if not gate_ready(root):
             flag.unlink(missing_ok=True)
             raise StepError("rona_deps", "the picture check's packages installed but do not import (torch / transformers)",
