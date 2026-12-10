@@ -172,6 +172,32 @@ def gate_ready(root):
     return r.returncode == 0
 
 
+GATE_MODEL = "google/siglip-base-patch16-224"         # studio/gate.py's MODEL (the picture check)
+_MODEL_PY = (
+    "import sys\n"
+    "from transformers import AutoModel, AutoProcessor\n"
+    "m = sys.argv[1]\n"
+    "try:\n"
+    "    AutoModel.from_pretrained(m, local_files_only=True); AutoProcessor.from_pretrained(m, local_files_only=True); print('cached')\n"
+    "except Exception:\n"
+    "    AutoModel.from_pretrained(m); AutoProcessor.from_pretrained(m); print('downloaded')\n")
+
+
+def gate_model(root):
+    """the picture check's model in $WORK/tools/hf, downloaded now if it is not there yet -> "cached" / "downloaded" / "not
+    downloaded: <why>". Found in the second Muse test: deps only proved torch imports, so the footage step had to download the
+    ~800 MB model mid-run, huggingface.co did not answer and the whole fetch ran without the picture check."""
+    for attempt in range(3):
+        r = subprocess.run([sys.executable, "-c", _MODEL_PY, GATE_MODEL], env=env_of(root, gate=False), capture_output=True,
+                           text=True)
+        if r.returncode == 0:
+            return (r.stdout.strip().splitlines() or ["cached"])[-1]
+        why = (r.stderr or r.stdout or "").strip().splitlines()
+        log(f"picture-check model: try {attempt + 1}/3 failed: {why[-1][:200] if why else r.returncode}")
+        time.sleep(10 * (attempt + 1))
+    return "not downloaded: " + (why[-1][:200] if why else str(r.returncode))
+
+
 def container_ram_gb():
     """the memory this process may really use: the container's cgroup limit when it has one (Muse runs in a container), else
     None. Rona's render reads the host's physical RAM (os.sysconf), which a container's limit can be far below - found in the
@@ -394,7 +420,9 @@ def deps(a):
     elif a.gate == "off":
         flag.unlink(missing_ok=True)
         gate = "off"
-    return {"pylib": str(lib), "installed": installed, "picture_check": "on" if flag.exists() else "off", "gate": gate}
+    model = gate_model(root) if flag.exists() else ""   # on: its model too, before any run needs it (a failure never stops deps:
+    return {"pylib": str(lib), "installed": installed, "picture_check": "on" if flag.exists() else "off", "gate": gate,  # the run
+            **({"picture_model": model} if model else {})}   # goes on without the picture check, as Rona's own fetch does)
 
 
 def long_form_styles(root):
