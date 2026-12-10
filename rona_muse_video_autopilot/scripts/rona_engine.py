@@ -182,6 +182,10 @@ def env_of(root, gate=None):
     for k, v in MUSE_ENV.items():
         e.setdefault(k, v)
     e["HF_HOME"] = str(root.parent / "tools" / "hf")      # the picture check's model, kept across restarts
+    tmp = root.parent / "tools" / "tmp"                 # every engine temp file goes here, not /tmp (found on Muse: /tmp is a 512 MB
+    tmp.mkdir(parents=True, exist_ok=True)              # tmpfs; the render's parts stopped with "Low disk space - 0.5 GB free")
+    for k in ("TMPDIR", "TEMP", "TMP"):
+        e[k] = str(tmp)
     if gate is None:
         gate = (root.parent / "tools" / "rona_gate_on").exists()
     if not gate:
