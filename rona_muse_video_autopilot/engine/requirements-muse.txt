@@ -9,3 +9,5 @@ yt-dlp[default]           # footage from YouTube (studio.fetch); upgraded once a
 numpy<2.3                 # the footage checks (studio.gate's file checks, clean cuts); Rona's own pin
 scipy>=1.13,<1.19         # loaded by the picture check; in rona_pylib so the OS's old scipy (numpy 1 only) is never used
 opencv-python-headless==4.10.0.84   # Rona's pin: OpenCV 5 has no face finder (CascadeClassifier). The footage checks: black / still / slide / watermark tests on downloaded frames
+soundfile>=0.12.1         # the sound pass (studio.sounddesign apply) reads / writes the mix; Rona's own line
+librosa>=0.10.2           # the sound pass: beat grid + voice tools; Rona's own line
