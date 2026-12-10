@@ -120,6 +120,26 @@ Not fixed, for later: Muse's outbound network was down ~1 h 15 min (nothing to f
 tier prints a harmless error in hardmiss (no switch in Rona); `update.py apply --channel stable` fails while there is no stable
 branch (phase 7 makes it). The test video kept 25 weak shots (the redo could not search during the outage) and a 1.3 s freeze.
 
+## Second Muse test (2026-12-10, V0002, 3 min, Hoover Dam, Documentary style)
+
+DONE, quality 100/100, 3:05, -14.1 LUFS, every source free-licensed. On 30576d4.
+
+- Times: update 1m28s, setup/deps/render-tools 8 s, selftest --live 1m32s (all ok, youtube_api "key works", render speed 3.93),
+  script (3 researchers caught a myth in the hook; 4 length cuts) about 7 min, tts 43 s, plan 25 shots, footage 22m50s
+  (+ retry 6m25s), review 46 s, redo 14m39s (15 of 20 fixed), 2nd look, hardmiss + 3 cards, render 1h09m in 2 parts
+  (38.0 + 29.2 min, no restart, no doctor, no freeze), sound 50 cues + bed, deliver 1m57s, upload 1m10s.
+- Worked on Muse: the restart rule (footage killed 2.5 min in, restarted, finished), batched sheet writes (no rate limit),
+  the temp folder, render limits from the container memory (no frozen footage), soundfile/librosa, update.py.
+- Found and fixed:
+  - the picture check never ran: its model was not downloaded before the run (huggingface.co did not answer mid-run) ->
+    deps downloads it (c0cbe9e); then "protobuf not found": pip --target in separate calls deleted the shared google/
+    folder -> one pip call, a package counts only if it imports (2d83579)
+  - a finished background step woke nothing; the run sat an hour until a person wrote -> `rona_engine.py wait <ID>` as
+    Muse's own background command (b3d5fd6); a pgrep loop did the same for this run's render and woke Muse on time
+  - the done row write put Quality one column left again -> SKILL rule: row writes by header, read back
+- Open: 7 of 28 shots still weak (YouTube download skipped some shots: "no download lane"; Rona suggests proxy logins,
+  which this setup does not use); the "dark tense" music search failed with IncompleteRead (fallback bed used).
+
 ## How to work on any phase
 Change the code on `main`, test locally with `dev/`, then on Muse with "test the newest version", review the video
 frame by frame, and only then move it to `stable`. Run `python rona_muse_video_autopilot/scripts/selftest.py`
