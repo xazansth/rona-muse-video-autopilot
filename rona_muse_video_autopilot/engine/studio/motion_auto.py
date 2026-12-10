@@ -139,7 +139,7 @@ def article_page(ctx, t0, dur, paras, hl=None, lead=""):
     """paras: list of paragraphs (strings). hl: {para_index: "yellow"|"lilac"} - each highlight sweeps in order.
     lead: optional dateline prefix ("WASHINGTON –"). White page, centred column, slow push-in."""
     M = _m()
-    hl = hl or {}
+    hl = {int(k): v for k, v in (hl or {}).items() if str(k).strip().isdigit()}   # a plan is JSON: its keys come as "0"
     ps = "".join(f'<p class="ap"><span class="{"h" + hl[k][0] if k in hl else ""}">'
                  + (M.esc(lead) + " " if k == 0 and lead else "") + f'{M.esc(p)}</span></p>' for k, p in enumerate(paras))
     eid = ctx.clip(f'<div class="apage"><div class="acol">{ps}</div></div>', t0, dur, 12)
