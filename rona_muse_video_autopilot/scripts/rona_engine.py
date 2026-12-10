@@ -172,6 +172,36 @@ def gate_ready(root):
     return r.returncode == 0
 
 
+def container_ram_gb():
+    """the memory this process may really use: the container's cgroup limit when it has one (Muse runs in a container), else
+    None. Rona's render reads the host's physical RAM (os.sysconf), which a container's limit can be far below - found in the
+    first Muse test: part 3 lost frames ("the PC ran short of memory during the capture") and two doctor re-renders kept the
+    freeze"""
+    for f in ("/sys/fs/cgroup/memory.max", "/sys/fs/cgroup/memory/memory.limit_in_bytes"):
+        try:
+            v = Path(f).read_text().strip()
+        except OSError:
+            continue
+        if v.isdigit() and int(v) < 1 << 50:           # "max" / a huge number = no limit
+            return int(v) / 1e9
+    return None
+
+
+def render_limits():
+    """(RONA_RENDER_WORKERS, RONA_PART_VIDEOS) for a container whose memory limit is below what Rona's render plans for, by
+    Rona's own numbers (render_parts.py: under 12 GB one Chrome worker and the clips EXTRACT_GB pays for; else 1 worker per
+    1.5 GB of half the memory, 2-8, and 30 clips a part), or {} when there is no limit"""
+    gb = container_ram_gb()
+    if gb is None:
+        return {}
+    threads = min(os.cpu_count() or 4, 15)
+    if gb < 12:
+        clips = max(4, min(12, int(3.0 / (0.08 + 0.033 * threads))))
+        return {"RONA_RENDER_WORKERS": "1", "RONA_PART_VIDEOS": str(clips)}
+    workers = max(2, min(8, (os.cpu_count() or 4) * 2 // 3, int(gb * 1e9 / 2 ** 20 * 0.5 // 1536)))
+    return {"RONA_RENDER_WORKERS": str(workers), "RONA_PART_VIDEOS": "30" if gb < 24 else "40"}
+
+
 def env_of(root, gate=None):
     e = dict(os.environ)
     shim = Path(__file__).resolve().parent / "rona_shim"  # sitecustomize: the YouTube Data API search fallback (rona_ytapi.py)
@@ -186,6 +216,8 @@ def env_of(root, gate=None):
     tmp.mkdir(parents=True, exist_ok=True)              # tmpfs; the render's parts stopped with "Low disk space - 0.5 GB free")
     for k in ("TMPDIR", "TEMP", "TMP"):
         e[k] = str(tmp)
+    for k, v in render_limits().items():                # the container's real memory, not the host's (a value set by hand wins)
+        e.setdefault(k, v)
     if gate is None:
         gate = (root.parent / "tools" / "rona_gate_on").exists()
     if not gate:
