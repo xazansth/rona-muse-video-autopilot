@@ -20,6 +20,8 @@ MUSE_HELPER_DIR = Path("/opt/muse/skills/custom-connector-setup/bin")
 # connector -> (hosts the key may go to, how the key is sent, local env var)
 CONNECTORS = {
     "custom.ai33": (["api.ai33.pro"], ("header", "xi-api-key"), "AI33_API_KEY"),
+    # optional: YouTube Data API v3, only for searching when YouTube's own search page does not answer (rona_shim/rona_ytapi.py)
+    "custom.youtube": (["youtube.googleapis.com"], ("header", "X-goog-api-key"), "YOUTUBE_API_KEY"),
 }
 
 _helper = None

@@ -174,7 +174,9 @@ def gate_ready(root):
 
 def env_of(root, gate=None):
     e = dict(os.environ)
-    e["PYTHONPATH"] = os.pathsep.join([str(root), str(pylib_of(root))] + ([e["PYTHONPATH"]] if e.get("PYTHONPATH") else []))
+    shim = Path(__file__).resolve().parent / "rona_shim"  # sitecustomize: the YouTube Data API search fallback (rona_ytapi.py)
+    e["PYTHONPATH"] = os.pathsep.join([str(shim), str(root), str(pylib_of(root))] + ([e["PYTHONPATH"]] if e.get("PYTHONPATH") else []))
+    e["RONA_SKILL_SCRIPTS"] = str(Path(__file__).resolve().parent)   # its key helper (creds.py, common.py)
     e.setdefault("PYTHONIOENCODING", "utf-8")
     e["RONA_RUNNER"] = "muse"
     for k, v in MUSE_ENV.items():
