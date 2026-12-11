@@ -142,7 +142,9 @@ def article_page(ctx, t0, dur, paras, hl=None, lead=""):
     hl = {int(k): v for k, v in (hl or {}).items() if str(k).strip().isdigit()}   # a plan is JSON: its keys come as "0"
     ps = "".join(f'<p class="ap"><span class="{"h" + hl[k][0] if k in hl else ""}">'
                  + (M.esc(lead) + " " if k == 0 and lead else "") + f'{M.esc(p)}</span></p>' for k, p in enumerate(paras))
-    eid = ctx.clip(f'<div class="apage"><div class="acol">{ps}</div></div>', t0, dur, 12)
+    short = sum(len(p) for p in paras) < 320                # (Rona Muse patch, V0005: one quoted sentence drew 29 px text in the
+    #                                                         top-left of an empty white page - a short quote is set large and centred)
+    eid = ctx.clip(f'<div class="apage"><div class="acol{" abig" if short else ""}">{ps}</div></div>', t0, dur, 12)
     ctx.js.append(f'tl.fromTo("#{eid} .acol",{{scale:1.0}},{{scale:1.07,duration:{dur:.2f},ease:"none"}},{t0:.3f});'
                   f'tl.fromTo("#{eid} .apage",{{opacity:0}},{{opacity:1,duration:0.25}},{t0:.3f});')
     for n, k in enumerate(sorted(hl)):
@@ -183,6 +185,7 @@ CSS = """
 .apage{position:absolute;inset:0;background:#FFFFFF}
 .acol{position:absolute;left:320px;top:190px;width:1290px;transform-origin:50% 40%}
 .ap{font-family:'InterV';font-weight:400;font-size:29px;line-height:40px;color:#3b3b3b;margin-bottom:30px}
+.acol.abig{top:0;bottom:0;left:260px;width:1400px;display:flex;flex-direction:column;justify-content:center;transform-origin:50% 50%}.acol.abig .ap{font-family:'InterV';font-weight:600;font-size:58px;line-height:82px;color:#262626}
 .ap span{background-repeat:no-repeat;background-size:0% 100%;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .ap span.hy{background-image:linear-gradient(#FFF200,#FFF200)}.ap span.hl{background-image:linear-gradient(#E9D7FF,#E9D7FF)}
 .atc{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.18);border-radius:16px}

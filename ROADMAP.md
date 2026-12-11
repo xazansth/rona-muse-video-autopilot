@@ -233,6 +233,10 @@ Watched frame by frame (every 3 s):
   https://drive.google.com/drive/folders/1D6AvwA1wTapTYd9L5XpOfR_YianjJnWM
 - Phase 6 on Muse: policy script / edit / repeat / final, thumbs make / pick / apply, upload of the thumbnails, remember: all
   worked first time. Muse restarted twice (archive find, render) and recovered both times.
+- Watched (user's download, 7:44): good archive look, photos and films match the lines, dates/counters/name labels clean.
+  Fixed after watching: a quote page at 2:54 drew one sentence at 29 px in the top-left of a blank white page (article_page
+  now sets a short quote large and centred); a re-enactor's museum talk (someone else's video, twice) and a decayed film at
+  1:48 now get flagged by the screen check; the thumbnail words were the title cut short (Muse now gives a 2-3 word hook).
 - Wright brothers, Archive Desk+. Found and fixed during the run (fc61763 and the next commit):
   - a relative `--job` put `style.json` under the rona root: every job path is now made absolute;
   - the people step dropped Wilbur Wright as "the same person" as Orville (same surname): only a title ("President

@@ -14,3 +14,5 @@ Studio itself; send it upstream, then drop it here when a new Rona commit is ven
 - `studio/motion_consumer.py` `point_label`, `motion_hookdoc.py` `hd_label` / `hd_pill`, `motion_insolite.py` `fact_box`,
   `motion_comiclore.py` `cl_caption`: when drawn at y >= 840 (their defaults) they add their span to `ctx.caps_off`, as
   Discovery's `karaoke` patch, so the subtitles never sit under them (found in V0004: captions over a bottom label).
+- `studio/motion_auto.py` `article_page`: paragraphs under 320 characters in all are set at 58 px, centred on the page (class
+  `abig`). Found in V0005 at 2:54: one quoted sentence drew 29 px text in the top-left of an empty white page.

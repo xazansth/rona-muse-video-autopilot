@@ -156,7 +156,9 @@ claim the video; CREDITS.md lists them first and the row's Notes says how many.
 - **Screen** (`scripts/screen_check.py`, `rona_engine.py screen`): before hardmiss, 3 frames of every clip and photo (not the
   channel's own cards and graphics, not the people step's portraits) against what must never be in the video, whatever the
   line: a suicide / crisis-hotline sign, an old film's title card or a page of text (allowed when the line is about a document,
-  a newspaper, a sign or a letter), gore, a gun pointed at the camera, a logo. SigLIP zero-shot against ordinary pictures
+  a newspaper, a sign or a letter), gore, a gun pointed at the camera, a logo. From V0005: someone else's presenter in a clip (a
+  person talking to the camera, a talk to an audience; flag at 0.12, photos exempt) and a badly damaged film (black blotches;
+  flag at 0.4) - V0005's re-enactor talk scored 0.15-0.21 and its decayed film 0.50-0.60, ordinary frames 0.00-0.02. SigLIP zero-shot against ordinary pictures
   (tested: V0004's hotline sign 1.00, an intertitle 0.95, ordinary frames under 0.13; flag at 0.6). `--hardmiss` adds the
   flagged shots to hardmiss's ids; `--drop` after the cards takes the clip off a shot still flagged, and Rona's build holds
   the picture next to it.

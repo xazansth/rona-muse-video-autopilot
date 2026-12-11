@@ -12,6 +12,8 @@ What it looks for, on 3 frames of every clip and photo (SigLIP, the picture chec
     allowed when the line itself is about a document, a newspaper, a sign or a letter
   - a gruesome injury or a dead body, a gun pointed at the camera
   - a company logo
+  - someone else's presenter: a person talking to the camera, a man giving a talk to an audience (video clips only)
+  - a badly damaged film (black blotches of decay)
 Shots the channel made (cards, graphics, templates) and the people step's portraits are not looked at.
 """
 import argparse
@@ -30,11 +32,18 @@ NEG = {
     "gore": "a gruesome injury or a dead body",
     "gun": "a gun pointed at the camera",
     "logo": "a company logo",
+    "presenter": "a person talking to the camera in a modern room",      # someone else's video: a talk, a vlog, a tour guide
+    "talk": "a man giving a talk to an audience",                         # (V0005: a re-enactor's museum talk on 1899-1901 lines)
+    "damaged": "a badly damaged film frame covered in black blotches",   # (V0005 at 1:48: a film eaten by decay)
 }
+# a bad label's share at which a frame is flagged: the clear cases score near 1.0; someone else's presenter and a damaged film
+# score lower but ordinary frames stay near 0 for them (tested on V0005: presenter 0.15-0.21 vs <= 0.02, damage 0.59 vs 0.00)
+LIMIT = {"presenter": 0.12, "talk": 0.12, "damaged": 0.4}
+VIDEO_ONLY = {"presenter", "talk"}             # a photo of a lecture can be the history itself; a clip of one is someone's video
 OK = ["a photograph of a landscape", "a photograph of a building or a bridge", "old black and white film of people",
       "a photograph of a city street", "a close-up photograph of a machine", "a photograph of people working",
       "a photograph of an airplane or a ship", "a portrait photograph of a person", "a photograph of the sea or the sky",
-      "a map", "a museum object"]
+      "a map", "a museum object", "an old airplane in a museum", "an old photograph of men with a glider"]
 FLAG = 0.6                     # softmax share of one bad label among all labels (tested: the V0004 hotline sign 1.00, a made
                                # intertitle 0.97, ordinary bridge / film / street frames <= 0.13)
 TEXT_OK = re.compile(r"\b(document|newspaper|headline|letter|telegram|patent|sign|poster|notebook|diary|page|book|"
@@ -50,7 +59,7 @@ def _model():
     return M
 
 
-def judge(M, ims, text_ok):
+def judge(M, ims, text_ok, video=True):
     import torch
     labels = list(NEG.values()) + OK
     inp = M["p"](text=["a photo of " + x for x in labels], padding="max_length", return_tensors="pt")
@@ -63,10 +72,10 @@ def judge(M, ims, text_ok):
     worst = None
     for i, row in enumerate(p):
         for k, key in enumerate(keys):
-            if text_ok and key in ("intertitle", "text"):
+            if (text_ok and key in ("intertitle", "text")) or (key in VIDEO_ONLY and not video):
                 continue
             v = float(row[k])
-            if v >= FLAG and (worst is None or v > worst[1]):
+            if v >= LIMIT.get(key, FLAG) and (worst is None or v > worst[1]):
                 worst = (key, v, i)
     return worst
 
@@ -103,7 +112,7 @@ def main(a):
             continue
         looked += 1
         said = " ".join(str(x) for x in [s.get("must_show"), *(s.get("queries") or [])] if x)
-        w = judge(M, ims, bool(TEXT_OK.search(said)))
+        w = judge(M, ims, bool(TEXT_OK.search(said)), e.get("kind") == "video")
         if w:
             flagged[sid] = {"what": w[0], "p": round(w[1], 2), "frame": FRACS[w[2]] if len(ims) > 1 else 0,
                             "file": e["file"], "title": str(e.get("title", ""))[:80]}
