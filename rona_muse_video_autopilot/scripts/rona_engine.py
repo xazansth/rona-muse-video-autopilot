@@ -458,7 +458,7 @@ def styles(a):
 
 
 def pick_style(a):
-    job = Path(a.job)
+    job = Path(a.job).resolve()
     have = {s["id"]: s for s in long_form_styles(root_of(a))}
     if a.style:
         want = a.style.strip()
@@ -594,7 +594,7 @@ def deliver(a):
     """the finished Rona video -> the Muse job folder, where the upload step takes it: out/video.mp4 (the sound pass's
     <ID>_sd.mp4, else the plain render), CREDITS.md (Rona's footage credits + the music / sound credits), and the final QC"""
     root = root_of(a)
-    mjob = Path(a.job)
+    mjob = Path(a.job).resolve()
     slug = mjob.name
     out = root / "projects" / slug / "out"
     src = out / f"{slug}_sd.mp4"
@@ -844,7 +844,7 @@ def aibroll(a):
 def thumbs(a):
     """the video's thumbnails (scripts/thumbs.py make / apply) in the engine's environment (Rona's maker, the picture check)"""
     root = root_of(a)
-    args = [str(Path(__file__).resolve().parent / "thumbs.py"), a.stage, a.slug, "--root", str(root), "--job", a.job]
+    args = [str(Path(__file__).resolve().parent / "thumbs.py"), a.stage, a.slug, "--root", str(root), "--job", str(Path(a.job).resolve())]
     if a.stage == "make":
         args += ["--title", a.title, "--words", a.words, "--ai", str(a.ai), "--ai-prompt", a.ai_prompt]
     p = _engine_run(root, args, gate=True)
