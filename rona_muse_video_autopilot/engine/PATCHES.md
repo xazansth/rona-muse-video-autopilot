@@ -9,3 +9,5 @@ Studio itself; send it upstream, then drop it here when a new Rona commit is ven
 - `studio/motion_discovery.py` `karaoke`: the statement is the spoken words, drawn at y 930 where the subtitles sit, and both
   showed on top of each other (fourth Muse test, V0004, 0:30 and 3:03). It now asks for no subtitles while it is on screen
   (`ctx.caps_off`, which `hf_build._caps_off` already reads for the GTA reply's comment).
+- `studio/aibroll.py` `VIA`: `ai33` added ("AI image (AI33, AI33 image), made by the channel"). Muse makes the AI B-roll
+  pictures through AI33's image API (`rona_engine.py aibroll`), not on Arena, and the credit must say where.

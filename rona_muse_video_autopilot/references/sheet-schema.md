@@ -21,6 +21,8 @@ One Google Sheet controls everything. **`sheet_schema.json` is the exact definit
 | `Step`, `Attempts`, `Error` | Muse | Where it is or where it failed, how many tries, and the exact reason. |
 | `Script File`, `Video Link`, `Folder Link`, `Duration`, `Updated At` | Muse | Results. |
 | `Quality` | Muse | The quality report's score (0-100) and, below 80, what failed (qc.py). A Rona video ends with `| WEAK W/N` (shots still weak after the review, of all shots); over 1/3 also puts `CHECK BEFORE UPLOAD` in `Notes` and the video in the Dashboard's `Needs you`. |
+| `Thumbnail` | Muse | Engine `rona`: the link of the best thumbnail (`thumb_1.jpg`; the 2nd and 3rd are in the same Drive folder). |
+| `Policy` | Muse | Engine `rona`: YouTube monetization and repeat checks (`references/monetization.md`): `pass`, or `warn: <reasons>`; notes after `|` (e.g. the synthetic-content box for AI images). |
 | `Notes` | you | Extra instructions for this video (angle, facts to include, things to avoid). |
 | `Sources` | you | Exactly where footage may come from, a comma list: `wikimedia` (photos and videos), `openverse` (openly licensed photos from Flickr, museums and more), `archive`, `nasa`, `own`, `ai33_image`. Only public domain, CC0 and CC BY material is ever used (never CC BY-SA or NC). Examples: real footage only = `wikimedia,openverse,archive,nasa,own`; only your clips = `own`; real + AI for gaps = `wikimedia,openverse,archive,ai33_image`. Blank means `default_sources`, then `Visuals`. With `ai33_image` in the list, a shot with no good real footage gets an AI33 picture instead of a weak clip. |
 | `Footage Links` | you | Your own or licensed clips for this video, one link per line: Google Drive files or folders, or direct links to files you have the rights to. Muse cuts them into pieces and uses the ones that fit first. YouTube links are skipped (YouTube's terms forbid downloading): upload the file to Drive instead. |
@@ -49,7 +51,7 @@ Every key, its default and its meaning are in `sheet_schema.json`. The main ones
 - **Limits:** `max_videos_per_run`, `ai_images_max_per_video`
 - **Big videos:** `pc_relay` (`off` default; `on` = videos over 1 GB are uploaded in pieces and joined back to full size by your always-on PC, see `pc_relay/README.md` on GitHub)
 - **Script:** `language`, `channel_notes`
-- **Engine:** `engine` (`muse` default: Muse autopilot's own editor; `rona`: Rona Studio's whole pipeline: plan, footage, review, render, sound), and its options `rona_default_style`, `footage_licence`, `footage_match`, `effort`, `ai_broll`
+- **Engine:** `engine` (`muse` default: Muse autopilot's own editor; `rona`: Rona Studio's whole pipeline: plan, footage, review, render, sound), and its options `rona_default_style`, `footage_licence`, `footage_match`, `effort`, `ai_broll`, `thumbnails`
 - **Upkeep:** `auto_update`, `update_channel` (`stable`: only versions proven by a real test video; `main`: the newest, untested work)
 - **Managed by Muse, don't edit:** `run_lock`, `last_run`, `render_speed`, `skill_version`, `schema_version`
 

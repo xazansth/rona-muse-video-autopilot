@@ -61,7 +61,7 @@ add-ons market, membership, bug reports. Muse autopilot's own ffmpeg renderer is
 | 3 | Footage search: Rona's sources and options, photo fallback | done |
 | 4 | Footage review / line check with parallel Muse agents, re-fetch of misses | done |
 | 5 | HyperFrames build, sound design, render in parts, render doctor, final QC | done |
-| 6 | Repeat check, monetization check, thumbnails, AI B-roll | |
+| 6 | Repeat check, monetization check, thumbnails, AI B-roll | built, waiting for its Muse test |
 | 7 | One test video per style family on Muse, reviewed frame by frame, then `stable` | running (4 tests: Dispatch, Documentary, Archive Desk, Discovery) |
 
 ## Phase 2 notes
@@ -205,7 +205,26 @@ Watched frame by frame (every 3 s):
 - Still open: a modern crisis-line sign at 4:03 on a safety-net line (an off-topic, sensitive picture the review passed);
   newsreel intertitles ("FINAL TRIBUTES TO GREAT STATESMAN", 5:09) in archive fills; Muse restarts during the render (2 in
   V0004, about 1 h).
-- Next (phase 6, not started): repeat check, monetization check, thumbnails, AI B-roll.
+
+## Phase 6 notes
+- **Thumbnails** (`thumbs.py`, `rona_engine.py thumbs make|apply`, step 10b): Rona's own thumbmaker (10 finished thumbnails from
+  the video's own pictures, SigLIP keeps guns and blood off them; free) and, with `thumbnails` = `own+ai33`, 2 AI33 pictures
+  fitted to 1920x1080. One worker looks at the numbered pick sheet, refuses what is misleading, shocking, an AI-made real person
+  or a logo, ranks the best 3 and judges the title. They go to Drive with the video; `Thumbnail` = the best one's link.
+  Not Arena (Rona's AI flow needs the member's login there).
+- **Monetization check** (`policy.py`, `references/monetization.md`): the script (unfriendly words counted, the title's
+  promise, Muse's own reading against a checklist), the edit (one source over 20 %, unfree clips over 15 % or 10 s,
+  unnarrated stretches, the synthetic-content note for AI images) and the thumbnail / title (the pick worker). `Policy` =
+  `pass` or `warn: ...`; a warning never stops a video.
+- **Repeat check** (`policy.py repeat` / `remember`, `$WORK/channel_history.json`): style within 3 videos, music within 5,
+  opening line, title pattern ("how the X was built" a 3rd time), clips shared with an earlier video, thumbnail layout 3 in a
+  row. The style rotation itself was already in `pick-style` (never one of the last 3).
+- **AI B-roll** (`rona_engine.py aibroll`): Rona's `studio.aibroll` picks the shots (no real person, brand or evidence) and
+  writes the prompts; each picture is made with AI33 (550 credits, capped by `ai_images_max_per_video`) and added with
+  `--via ai33` (engine patch: the credit says AI33).
+- Sheet schema 5: `Thumbnail` and `Policy` columns, `thumbnails` setting (added by the usual migration).
+- Tested locally: policy checks on a fake job (all warnings fire), the thumbnail sheet / pick / apply with stand-in pictures,
+  the AI33 credit. Not yet tested: Rona's maker and AI33 images on Muse.
 
 ## How to work on any phase
 Change the code on `main`, test locally with `dev/`, then on Muse with "test the newest version", review the video

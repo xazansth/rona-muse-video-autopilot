@@ -808,6 +808,56 @@ def people(a):
     return res
 
 
+def _engine_run(root, args, gate=False, timeout=1800):
+    py = os.environ.get("RONA_PYTHON") or sys.executable
+    p = subprocess.run([py] + args, cwd=root, env=env_of(root, gate=gate), capture_output=True, text=True, errors="replace",
+                       timeout=timeout)
+    sys.stderr.write((p.stdout + p.stderr)[-4000:])
+    return p
+
+
+def aibroll(a):
+    """AI images in some b-roll shots (Rona's studio.aibroll picks the shots and writes the prompts: never a real person, a
+    brand or evidence), each made through AI33's image API (550 credits) and put into its shot with the credit "AI image (AI33)"""
+    root = root_of(a)
+    job = Path(a.job).resolve()
+    p = _engine_run(root, ["-m", "studio.aibroll", "pick", a.slug, "--level", a.level])
+    if p.returncode:
+        raise StepError("rona_aibroll", f"aibroll pick failed: {(p.stdout + p.stderr).strip()[-300:]}", retry=False)
+    rows = read_json(root / "projects" / a.slug / "ai_broll" / "prompts.json", []) or []
+    made, failed = [], []
+    for r in rows[:max(0, a.max)]:
+        rel = f"ai_broll/{int(r['n']):02d}_shot{r['shot']}.png"
+        q = subprocess.run([sys.executable, str(Path(__file__).resolve().parent / "ai33.py"), "image", "--job", str(job),
+                            "--prompt", r["prompt"], "--out", rel], capture_output=True, text=True, errors="replace",
+                           timeout=1500)
+        if q.returncode or not (job / rel).exists():
+            failed.append({"shot": r["shot"], "why": (q.stdout + q.stderr).strip()[-200:]})
+            continue
+        q = _engine_run(root, ["-m", "studio.aibroll", "add", a.slug, str(r["shot"]), str(job / rel), "--via", "ai33"])
+        (made if not q.returncode else failed).append({"shot": r["shot"]} if not q.returncode else
+                                                      {"shot": r["shot"], "why": (q.stdout + q.stderr).strip()[-200:]})
+    return {"slug": a.slug, "level": a.level, "picked": len(rows), "made": [m["shot"] for m in made], "failed": failed,
+            "credits_used_about": 550 * (len(made) + len(failed))}
+
+
+def thumbs(a):
+    """the video's thumbnails (scripts/thumbs.py make / apply) in the engine's environment (Rona's maker, the picture check)"""
+    root = root_of(a)
+    args = [str(Path(__file__).resolve().parent / "thumbs.py"), a.stage, a.slug, "--root", str(root), "--job", a.job]
+    if a.stage == "make":
+        args += ["--title", a.title, "--words", a.words, "--ai", str(a.ai), "--ai-prompt", a.ai_prompt]
+    p = _engine_run(root, args, gate=True)
+    try:
+        res = json.loads((p.stdout.strip().splitlines() or ["{}"])[-1])
+    except ValueError:
+        res = {}
+    if not res.get("ok"):
+        raise StepError("rona_thumbs", res.get("error") or f"thumbs.py exited {p.returncode}", retry=bool(res.get("retry", True)))
+    res.pop("ok", None)
+    return res
+
+
 def cli():
     ap = argparse.ArgumentParser()
     ap.add_argument("--work", help="the work folder (default ~/workspace/rona-video-autopilot)")
@@ -849,6 +899,19 @@ def cli():
     p.add_argument("--stage", choices=["find", "apply", "all"], default="find",
                    help="find: cut up to 3 moments a shot for a worker's pick (review/archive_pick.prompt.md); apply: fill the "
                         "picked ones; all: the picture check alone picks (no look)")
+    p = sub.add_parser("aibroll")
+    p.add_argument("slug")
+    p.add_argument("--job", required=True, help="the Muse job folder (AI33 keeps its task state there)")
+    p.add_argument("--level", choices=["few", "some"], required=True)
+    p.add_argument("--max", type=int, default=10, help="the most pictures made (Settings ai_images_max_per_video)")
+    p = sub.add_parser("thumbs")
+    p.add_argument("stage", choices=["make", "apply"])
+    p.add_argument("slug")
+    p.add_argument("--job", required=True)
+    p.add_argument("--title", default="")
+    p.add_argument("--words", default="")
+    p.add_argument("--ai", type=int, default=0)
+    p.add_argument("--ai-prompt", default="")
     p = sub.add_parser("people")
     p.add_argument("slug")
     p.add_argument("--max", type=int, default=8, help="the most people shown")
@@ -863,7 +926,7 @@ def cli():
     a = ap.parse_args()
     return {"setup": setup, "deps": deps, "styles": styles, "pick-style": pick_style, "job": job, "run": run,
             "render-tools": render_tools, "deliver": deliver, "wait": wait, "redo-pick": redo_pick, "archive": archive,
-            "people": people}[a.cmd](a)
+            "people": people, "aibroll": aibroll, "thumbs": thumbs}[a.cmd](a)
 
 
 if __name__ == "__main__":

@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "spreadsheet_title": "Rona Video Autopilot",
   "tabs": {
     "Videos": {
@@ -136,6 +136,14 @@
         {
           "name": "Quality",
           "who": "muse"
+        },
+        {
+          "name": "Thumbnail",
+          "who": "muse"
+        },
+        {
+          "name": "Policy",
+          "who": "muse"
         }
       ]
     },
@@ -195,7 +203,12 @@
         [
           "ai_broll",
           "off",
-          "engine rona: AI images in some b-roll: off | few (about 1 shot in 10) | some (about 1 shot in 4)"
+          "engine rona: AI images in some b-roll, made with AI33 (550 credits each, at most ai_images_max_per_video): off | few (about 1 shot in 10) | some (about 1 shot in 4). Never a real person, a brand or evidence"
+        ],
+        [
+          "thumbnails",
+          "own",
+          "engine rona: own = 10 thumbnails made from the video's own pictures (free), the best 3 kept | own+ai33 = also 2 AI33 pictures (1,100 credits) | off"
         ],
         [
           "default_minutes",
@@ -334,7 +347,7 @@
         ],
         [
           "schema_version",
-          "3",
+          "5",
           "managed"
         ]
       ]
