@@ -201,6 +201,11 @@ def fact_box(ctx, t0, dur, text, x=110, y=905):
     M = _m()
     letters = "".join(f'<span class="ifl">{"&nbsp;" if c == " " else M.esc(c)}</span>' for c in text.upper())
     eid = ctx.clip(f'<div class="ifb" style="left:{x}px;top:{y}px"><div class="ifbt">{letters}</div></div>', t0, dur, 15)
+    if y >= 840:                                    # (Rona Muse patch) a label on the subtitles' line: no captions
+        try:                                        # under it (hf_build._caps_off), as Discovery's karaoke
+            ctx.caps_off = list(getattr(ctx, "caps_off", None) or []) + [(t0, t0 + dur)]
+        except AttributeError:
+            pass
     n = max(len(text), 1)
     ctx.js.append(f'tl.fromTo("#{eid} .ifb",{{clipPath:"inset(0 calc(100% - 10px) 0 0)"}},{{clipPath:"inset(0 0% 0 0)",duration:{0.18 + n * 0.035:.2f},ease:"power2.out"}},{t0:.3f});'
                   f'tl.fromTo("#{eid} .ifl",{{opacity:0,y:14}},{{opacity:1,y:0,duration:0.12,stagger:0.035,ease:"power2.out"}},{t0 + 0.12:.3f});'

@@ -862,6 +862,24 @@ def thumbs(a):
     return res
 
 
+def screen(a):
+    """the last picture check before the render (scripts/screen_check.py): hotline signs, old films' title cards, gore, guns
+    pointed at the camera, logos"""
+    root = root_of(a)
+    args = [str(Path(__file__).resolve().parent / "screen_check.py"), a.slug, "--root", str(root)]
+    args += ["--hardmiss"] if a.hardmiss else []
+    args += ["--drop"] if a.drop else []
+    p = _engine_run(root, args, gate=True)
+    try:
+        res = json.loads((p.stdout.strip().splitlines() or ["{}"])[-1])
+    except ValueError:
+        res = {}
+    if not res.get("ok"):
+        raise StepError("rona_screen", res.get("error") or f"screen_check.py exited {p.returncode}", retry=False)
+    res.pop("ok", None)
+    return res
+
+
 def cli():
     ap = argparse.ArgumentParser()
     ap.add_argument("--work", help="the work folder (default ~/workspace/rona-video-autopilot)")
@@ -916,6 +934,10 @@ def cli():
     p.add_argument("--words", default="")
     p.add_argument("--ai", type=int, default=0)
     p.add_argument("--ai-prompt", default="")
+    p = sub.add_parser("screen")
+    p.add_argument("slug")
+    p.add_argument("--hardmiss", action="store_true")
+    p.add_argument("--drop", action="store_true")
     p = sub.add_parser("people")
     p.add_argument("slug")
     p.add_argument("--max", type=int, default=8, help="the most people shown")
@@ -930,7 +952,7 @@ def cli():
     a = ap.parse_args()
     return {"setup": setup, "deps": deps, "styles": styles, "pick-style": pick_style, "job": job, "run": run,
             "render-tools": render_tools, "deliver": deliver, "wait": wait, "redo-pick": redo_pick, "archive": archive,
-            "people": people, "aibroll": aibroll, "thumbs": thumbs}[a.cmd](a)
+            "people": people, "aibroll": aibroll, "thumbs": thumbs, "screen": screen}[a.cmd](a)
 
 
 if __name__ == "__main__":

@@ -116,6 +116,11 @@ def hd_pill(ctx, t0, dur, text, x=960, y=960):
     """beige fact pill (date / number / place), centred on x"""
     M = _m()
     eid = ctx.clip(f'<div class="hdpillb" style="left:{x}px;top:{y}px">{M.esc(text.upper())}</div>', t0, dur, 18)
+    if y >= 840:                                    # (Rona Muse patch) a label on the subtitles' line: no captions
+        try:                                        # under it (hf_build._caps_off), as Discovery's karaoke
+            ctx.caps_off = list(getattr(ctx, "caps_off", None) or []) + [(t0, t0 + dur)]
+        except AttributeError:
+            pass
     ctx.js.append(f'tl.fromTo("#{eid} .hdpillb",{{opacity:0,y:14}},{{opacity:1,y:0,duration:0.3,ease:"power2.out"}},{t0:.3f});'
                   f'tl.to("#{eid} .hdpillb",{{opacity:0,duration:0.2}},{t0 + dur - 0.2:.3f});')
 
@@ -174,6 +179,11 @@ def hd_tunnel(ctx, t, d=0.7):
 def hd_label(ctx, t0, dur, text, x=96, y=930):
     M = _m()
     eid = ctx.clip(f'<div class="hdlab" style="left:{x}px;top:{y}px">{M.esc(text.upper())}</div>', t0, dur, 18)
+    if y >= 840:                                    # (Rona Muse patch) a label on the subtitles' line: no captions
+        try:                                        # under it (hf_build._caps_off), as Discovery's karaoke
+            ctx.caps_off = list(getattr(ctx, "caps_off", None) or []) + [(t0, t0 + dur)]
+        except AttributeError:
+            pass
     ctx.js.append(f'tl.fromTo("#{eid} .hdlab",{{clipPath:"inset(0 100% 0 0)"}},{{clipPath:"inset(0 0% 0 0)",duration:0.3,ease:"power3.out"}},{t0:.3f});'
                   f'tl.to("#{eid} .hdlab",{{opacity:0,duration:0.2}},{t0 + dur - 0.2:.3f});')
 

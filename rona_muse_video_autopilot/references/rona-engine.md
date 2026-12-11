@@ -145,3 +145,20 @@ its end is what wakes the run, since a detached process that finishes wakes noth
 `footage_licence` = `cc` (the default) keeps every clip Creative Commons or public domain. `auto` also takes a named
 subject's own films under the standard YouTube licence (Rona's own default): they look right but their owners can
 claim the video; CREDITS.md lists them first and the row's Notes says how many.
+
+## Photos of the subject, and the last picture check (after the fifth test)
+- **Commons photo pool** (`scripts/commons_pool.py`, inside the archive step's find stage): the subject's Wikimedia Commons
+  categories (the best 4 plus 12 subcategories; public domain, CC0, CC BY; at least 600 px wide; up to 400 photos) are scored
+  with the picture check for each weak line, and the best 1-2 are offered next to the film moments, marked PHOTO. The pick
+  worker chooses; a picked photo turns the shot into a photo shot (Rona pans it). V0005 (the Wright brothers, 1896-1905) left
+  56 of 92 shots weak: films of the time are few, its photos are many (254 in the test pool). The Library of Congress is
+  behind a bot check and is never used. `RONA_NO_COMMONS_POOL=1` turns the pool off.
+- **Screen** (`scripts/screen_check.py`, `rona_engine.py screen`): before hardmiss, 3 frames of every clip and photo (not the
+  channel's own cards and graphics, not the people step's portraits) against what must never be in the video, whatever the
+  line: a suicide / crisis-hotline sign, an old film's title card or a page of text (allowed when the line is about a document,
+  a newspaper, a sign or a letter), gore, a gun pointed at the camera, a logo. SigLIP zero-shot against ordinary pictures
+  (tested: V0004's hotline sign 1.00, an intertitle 0.95, ordinary frames under 0.13; flag at 0.6). `--hardmiss` adds the
+  flagged shots to hardmiss's ids; `--drop` after the cards takes the clip off a shot still flagged, and Rona's build holds
+  the picture next to it.
+- **Bottom labels** (engine patch): Consumer's point labels, Hook Doc's labels and pills, Insolite's fact boxes and Comic
+  Lore's captions hide the subtitles under them, as Discovery's karaoke does.

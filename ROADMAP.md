@@ -237,6 +237,12 @@ Watched frame by frame (every 3 s):
 - AI b-roll: Rona's picker found no shot that suits an AI image in a history video (every line is a real person, place or
   event) - correct, 0 credits.
 
+## Built while V0005 rendered (no new test yet)
+- Commons photo pool in the archive step (thin old topics), the screen check (hotline signs, intertitles, gore, guns, logos),
+  every style's bottom label hides the subtitles under it. Tested locally: the screen flags V0004's hotline sign and an
+  intertitle and passes a newspaper line; the pool found 254 free Wright-brothers photos and offered a 1903 glider photo for
+  the glider line; apply turns a picked photo's shot into a photo shot.
+
 ## How to work on any phase
 Change the code on `main`, test locally with `dev/`, then on Muse with "test the newest version", review the video
 frame by frame, and only then move it to `stable`. Run `python rona_muse_video_autopilot/scripts/selftest.py`

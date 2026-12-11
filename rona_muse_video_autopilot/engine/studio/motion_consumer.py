@@ -44,6 +44,11 @@ def _vid(p):
 def point_label(ctx, t0, dur, num, text, y=930):
     M = _m()
     eid = ctx.clip(f'<div class="cpt" style="top:{y}px"><b class="cpn">{M.esc(num)}</b><span class="cpx">{M.esc(text)}</span></div>', t0, dur, 14)
+    if y >= 840:                                    # (Rona Muse patch) a label on the subtitles' line: no captions
+        try:                                        # under it (hf_build._caps_off), as Discovery's karaoke
+            ctx.caps_off = list(getattr(ctx, "caps_off", None) or []) + [(t0, t0 + dur)]
+        except AttributeError:
+            pass
     ctx.js.append(f'tl.fromTo("#{eid} .cpt",{{opacity:0,y:24,filter:"blur(12px)"}},{{opacity:1,y:0,filter:"blur(0px)",duration:0.45,ease:"power3.out"}},{t0:.3f});'
                   f'tl.fromTo("#{eid} .cpn",{{scale:0,rotation:-25}},{{scale:1,rotation:0,duration:0.45,ease:"back.out(3)"}},{t0 + 0.12:.3f});'
                   f'tl.to("#{eid} .cpt",{{opacity:0,y:10,filter:"blur(10px)",duration:0.3,ease:"power2.in"}},{t0 + dur - 0.3:.3f});')

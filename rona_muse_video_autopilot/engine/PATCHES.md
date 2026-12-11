@@ -11,3 +11,6 @@ Studio itself; send it upstream, then drop it here when a new Rona commit is ven
   (`ctx.caps_off`, which `hf_build._caps_off` already reads for the GTA reply's comment).
 - `studio/aibroll.py` `VIA`: `ai33` added ("AI image (AI33, AI33 image), made by the channel"). Muse makes the AI B-roll
   pictures through AI33's image API (`rona_engine.py aibroll`), not on Arena, and the credit must say where.
+- `studio/motion_consumer.py` `point_label`, `motion_hookdoc.py` `hd_label` / `hd_pill`, `motion_insolite.py` `fact_box`,
+  `motion_comiclore.py` `cl_caption`: when drawn at y >= 840 (their defaults) they add their span to `ctx.caps_off`, as
+  Discovery's `karaoke` patch, so the subtitles never sit under them (found in V0004: captions over a bottom label).

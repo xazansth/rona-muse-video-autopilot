@@ -432,6 +432,20 @@ def sheet(clip, proj, sid, k):
     return str(out.relative_to(proj.parent.parent)).replace(os.sep, "/") if not r.returncode and out.exists() else None
 
 
+def photo_sheet(photo, proj, sid, k):
+    """a Commons photo as the worker sees it: the picture alone at the strips' height"""
+    from PIL import Image
+    out = proj / "review" / "archive" / f"{sid}_{k}.jpg"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        im = Image.open(photo).convert("RGB")
+        im.thumbnail((1440, 270))
+        im.save(out, "JPEG", quality=85)
+    except Exception:                                    # noqa: BLE001
+        return None
+    return str(out.relative_to(proj.parent.parent)).replace(os.sep, "/")
+
+
 def write_pick_prompt(proj, slug, st):
     """the worker's prompt: per shot, what is said, the reviewer's miss and the moments' frame strips"""
     rows = []
@@ -439,13 +453,15 @@ def write_pick_prompt(proj, slug, st):
         m = c.get("miss") or {}
         rows.append(f"## Shot {sid}\nSaid over it: \"{c.get('said') or '(no words)'}\"\n"
                     f"Reviewer: {m.get('problem') or ''} - wanted: {m.get('fix') or ''}\n"
-                    + "\n".join(f"- moment {k}: `{x['sheet']}` - {x['platform']} \"{x['title'][:90]}\""
+                    + "\n".join(f"- moment {k}: `{x['sheet']}` - " + ("PHOTO, " if x.get("kind") == "image" else "")
+                                 + f"{x['platform']} \"{x['title'][:90]}\""
                                  for k, x in enumerate(c["list"], 1) if x.get("sheet")))
     p = proj / "review" / "archive_pick.prompt.md"
     p.write_text(f"""# Archive film pick for {slug}
 
 Each shot below was refused by the review. Free archive films were searched for it, and up to 3 moments were cut. Each moment is
-one image file: 3 frames side by side (its start, middle and end). Look at every image file named below.
+one image file: 3 frames side by side (its start, middle and end). A moment marked PHOTO is a still photograph of the subject
+from Wikimedia Commons (one picture; the video pans over it). Look at every image file named below.
 
 For each shot choose the ONE moment a viewer would accept for the words said over it, or none:
 - it shows the specific thing the words name (the safety net, the catwalk, the cable being spun), not only the same place or era
@@ -472,6 +488,7 @@ def apply_picks(proj, slug, st, stp, plan):
         raise StepError("archive", f"no readable review/archive_pick.json ({e}): run the pick worker first", retry=False)
     order = [str(s["id"]) for s in plan.get("shots") or []]
     filled, refused = [], []
+    plan_changed = False
     for sid, c in sorted(st["cands"].items(), key=lambda x: int(x[0])):
         k = picks.get(sid, picks.get(int(sid)) if isinstance(picks, dict) else None)
         try:
@@ -486,7 +503,7 @@ def apply_picks(proj, slug, st, stp, plan):
         for j, y in enumerate(lst, 1):
             f = proj / y["file"]
             if y is x:
-                final = proj / "media" / f"shot_{sid}_ia.mp4"
+                final = proj / "media" / f"shot_{sid}_ia{f.suffix}"
                 f.replace(final)
             else:
                 f.unlink(missing_ok=True)
@@ -494,12 +511,21 @@ def apply_picks(proj, slug, st, stp, plan):
             refused.append(int(sid))
             continue
         entry = {k_: v for k_, v in x.items() if k_ not in ("t", "sheet")}
-        entry["file"] = f"media/shot_{sid}_ia.mp4"
+        entry["file"] = f"media/shot_{sid}_ia{Path(x['file']).suffix}"
+        if entry.get("kind") == "image":                     # a Commons photo: the shot becomes a photo shot (Rona pans it)
+            for s_ in plan.get("shots") or []:
+                if str(s_["id"]) == sid and s_.get("kind") == "video":
+                    s_["kind"] = "image"
+                    plan_changed = True
         SJ.merge(str(proj / "sources.json"), {sid: entry}, order)
         st["filled"][sid] = {"old": c.get("old"), "new": entry, "score": x.get("match"), "old_score": c.get("old_score"),
                              "picked": k}
         st["used"].append([x["id"], x["t"]])
         filled.append(int(sid))
+    if plan_changed:
+        from people_photos import write_plan
+        pp_ = proj / "plan.json"
+        write_plan(pp_, plan, pp_.read_text(encoding="utf-8"))
     st["picked"] = {**st.get("picked", {}), **{k_: v for k_, v in st["cands"].items()}}
     st["cands"] = {}
     stp.write_text(json.dumps(st, indent=1), encoding="utf-8")
@@ -572,6 +598,10 @@ def main(a):
     films = Films(tmp)
     log(f"[archive] {len(todo)} miss(es) to try ({sum(1 for t in todo if t[2])} with no footage) - Internet Archive, Wikimedia "
         f"Commons video, NASA; free licences only; picture check >= {a.min}")
+    photos = None
+    if subject and a.stage != "apply" and not os.environ.get("RONA_NO_COMMONS_POOL"):
+        from commons_pool import Pool
+        photos = Pool(subject)                               # the subject's free Commons photos, offered next to the films
     pool = []                                                # every film found this run: later shots score them too
     if subject:                                              # the video's subject: films of the whole event, sampled once,
         first = films.search(subject)[:FILMS_PER_SHOT]       # then scored for every shot
@@ -630,7 +660,8 @@ def main(a):
                 old_s = gate.score(str(with_old), want)
         bar = max(a.min, (old_s or 0) + BEAT_OLD)
         line = f"[archive] shot {sid} ({n}/{len(todo)}): "
-        if not found and films.net_fail - fail0 >= len(qs) * len(SOURCES):
+        pics = photos.best(want, {u[0] for u in st["used"]}, k=2, floor=bar) if photos else []
+        if not found and not pics and films.net_fail - fail0 >= len(qs) * len(SOURCES):
             log(line + "every search failed on the network - not marked as tried (a rerun searches it again)")
             dead_net = dead_net + 1
             if dead_net >= 3:
@@ -639,7 +670,7 @@ def main(a):
                                 "sites answer", retry=True)
             continue
         dead_net = 0
-        if best is None or best[0] < bar:
+        if (best is None or best[0] < bar) and not pics:
             log(line + (f"best {best[0]:.3f} '{best[1]['title'][:50]}' - under {bar:.2f}" if best else
                         (f"none of {n_found} free film(s) could be read" if n_found else "no free film found")) + ", left for the redo")
             st["tried"].append(str(sid))
@@ -668,7 +699,16 @@ def main(a):
                 continue
             dest.unlink(missing_ok=True)
             tries.append(f"'{f['title'][:40]}' at {t:.0f}s ({s:.3f}): {why or 'could not be cut'}")
-        if not got:
+        pgot = []
+        for ps, ph in pics[:max(1, many - len(got)) if many > 1 else (0 if got else 1)]:
+            dest = proj / "media" / (f"shot_{sid}_ia{len(got) + len(pgot) + 1}.jpg" if many > 1 else f"shot_{sid}_ia.jpg")
+            try:
+                photos.save(ph, dest)
+            except Exception as e:                           # noqa: BLE001 - one photo, never the shot
+                tries.append(f"photo '{ph['title'][:40]}': {str(e)[:60]}")
+                continue
+            pgot.append((ps, ph, dest))
+        if not got and not pgot:
             log(line + "no usable cut - " + "; ".join(tries) + ", left for the redo")
             st["tried"].append(str(sid))
             stp.write_text(json.dumps(st, indent=1), encoding="utf-8")
@@ -680,13 +720,30 @@ def main(a):
                     "id": f["key"], "title": f["title"], "channel": f["author"], "url": f["page"], "license": f["license"],
                     "file": f"media/{dest.name}", "from": round(start, 2), "to": round(start + ln, 2), "kind": "video",
                     "query": " | ".join(want)[:120], "match": s, "archive_fill": True}
+        def photo_of(ps, ph, dest):
+            return {"platform": "wikimedia", "id": ph["key"], "title": ph["title"], "channel": ph["author"], "url": ph["page"],
+                    "license": ph["license"], "author": ph["author"], "file": f"media/{dest.name}", "from": 0, "to": 0,
+                    "kind": "image", "query": " | ".join(want)[:120], "match": ps, "archive_fill": True}
         if many > 1:                                         # find: the moments wait for the worker's pick (apply)
+            lst = [dict(entry_of(*g), t=g[2], sheet=sheet(g[4], proj, sid, k + 1)) for k, g in enumerate(got)]
+            lst += [dict(photo_of(*g), t=0, sheet=photo_sheet(g[2], proj, sid, len(lst) + k + 1)) for k, g in enumerate(pgot)]
             st["cands"][str(sid)] = {"old": old, "old_score": old_s, "said": said(words_all, shot, lens), "miss": miss,
-                                     "list": [dict(entry_of(*g), t=g[2], sheet=sheet(g[4], proj, sid, k + 1))
-                                              for k, g in enumerate(got)]}
+                                     "list": lst}
             st["tried"].append(str(sid))
             stp.write_text(json.dumps(st, indent=1), encoding="utf-8")
-            log(line + f"{len(got)} moment(s) for the pick: " + "; ".join(f"'{g[1]['title'][:40]}' {g[0]:.3f}" for g in got))
+            log(line + f"{len(got)} moment(s) and {len(pgot)} photo(s) for the pick: "
+                + "; ".join([f"'{g[1]['title'][:40]}' {g[0]:.3f}" for g in got] + [f"photo '{g[1]['title'][:40]}' {g[0]:.3f}"
+                                                                                for g in pgot]))
+            continue
+        if not got:                                          # one stage, no film: the best photo fills it
+            ps, ph, dest = pgot[0]
+            entry = photo_of(ps, ph, dest)
+            SJ.merge(srcp, {str(sid): entry}, order)
+            st["filled"][str(sid)] = {"old": old, "new": entry, "score": ps, "old_score": old_s}
+            st["tried"].append(str(sid))
+            st["used"].append([ph["key"], 0])
+            stp.write_text(json.dumps(st, indent=1), encoding="utf-8")
+            log(line + f"Commons photo '{ph['title'][:60]}', match {ps:.3f}, {ph['license']}")
             continue
         s, f, t, c_, dest = got[0]
         entry = entry_of(s, f, t, c_, dest)

@@ -184,6 +184,11 @@ def cl_caption(ctx, t0, dur, text, y=860):
     """comic-lettering caption on top of whatever is on screen"""
     M = _m()
     eid = ctx.clip(_cap_html(M, text, y), t0, dur, 18)
+    if y >= 840:                                    # (Rona Muse patch) a label on the subtitles' line: no captions
+        try:                                        # under it (hf_build._caps_off), as Discovery's karaoke
+            ctx.caps_off = list(getattr(ctx, "caps_off", None) or []) + [(t0, t0 + dur)]
+        except AttributeError:
+            pass
     _cap_js(ctx, eid, t0 + 0.1)
     _out(ctx, eid, t0, dur, 0.2)
 
