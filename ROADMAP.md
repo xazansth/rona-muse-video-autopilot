@@ -172,6 +172,18 @@ locomotive cab for "an old steam train" (0.73, weak), and on a 2nd try a 1941 Pe
 First Muse run (V0004): every search failed with CERTIFICATE_VERIFY_FAILED - Muse re-signs HTTPS with its own root, and common.py trusted only certifi's list, which under the engine's package folder lacks it -> the system store plus certifi; a shot whose searches all failed on the network is no longer marked as tried, and 3 in a row stop the step. Most of its time is film downloads (whole files, at most 200 MB each); --max-min 40 caps it. Possible
 next: the Library of Congress' films, and a title check against the video's own place and year.
 
+## Fourth Muse test (2026-12-11, V0004, 7 min, How the Golden Gate Bridge was built, Discovery style)
+
+DONE in 6h13m (13:45 start, 19:58 done), 06:58, quality 90, WEAK 60/86 (flagged CHECK BEFORE UPLOAD). 84 shots planned
+(86 after splits); footage 49 min + 9 min retry for 2 empty shots; 1st review: 74 of 84 to fix. Archive step (after the SSL
+fix): 33 of 40 filled in 25.3 min (18 Commons, 15 archive.org), both empty shots filled - but the 2nd look passed only 3 of
+the 33 (period film of the bridge, not the line's own detail: the net, the catwalks, the scaffold fall); the redo of the
+other 40 also passed 3 of 33. Hardmiss 5, cards 3. Render: 2 Muse restarts (killed at part 2, then during the doctor's
+re-render of part 6) cost about 1 h; the doctor left 2 freezes (join at 353.9 s, 3 s lost frames at 384.7 s). Lessons: the
+line check is stricter than the picture check for history lines - either count period film as fitting for "the era" lines or
+search the archive for the line's own detail; 33 fills came from 15 films, so cap the uses per film; Muse restarts are now
+the biggest time cost.
+
 ## How to work on any phase
 Change the code on `main`, test locally with `dev/`, then on Muse with "test the newest version", review the video
 frame by frame, and only then move it to `stable`. Run `python rona_muse_video_autopilot/scripts/selftest.py`
