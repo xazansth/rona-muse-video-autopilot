@@ -14,6 +14,7 @@ What it looks for, on 3 frames of every clip and photo (SigLIP, the picture chec
   - a company logo
   - someone else's presenter: a person talking to the camera, a man giving a talk to an audience (video clips only)
   - a badly damaged film (black blotches of decay)
+  - video game footage
 Shots the channel made (cards, graphics, templates) and the people step's portraits are not looked at.
 """
 import argparse
@@ -35,10 +36,12 @@ NEG = {
     "presenter": "a person talking to the camera in a modern room",      # someone else's video: a talk, a vlog, a tour guide
     "talk": "a man giving a talk to an audience",                         # (V0005: a re-enactor's museum talk on 1899-1901 lines)
     "damaged": "a badly damaged film frame covered in black blotches",   # (V0005 at 1:48: a film eaten by decay)
-}
+    "game": "a screenshot of a video game",                               # (live install V0001: a Crimson Desert gameplay clip
+}                                                                         #  filled a Tutankhamun shot)
 # a bad label's share at which a frame is flagged: the clear cases score near 1.0; someone else's presenter and a damaged film
 # score lower but ordinary frames stay near 0 for them (tested on V0005: presenter 0.15-0.21 vs <= 0.02, damage 0.59 vs 0.00)
-LIMIT = {"presenter": 0.12, "talk": 0.12, "damaged": 0.4}
+LIMIT = {"presenter": 0.12, "talk": 0.12, "damaged": 0.4,
+         "game": 0.85}   # real dashcam driving footage scored 0.72, Rona's own number cards up to 0.93 (cards are skipped)
 VIDEO_ONLY = {"presenter", "talk"}             # a photo of a lecture can be the history itself; a clip of one is someone's video
 OK = ["a photograph of a landscape", "a photograph of a building or a bridge", "old black and white film of people",
       "a photograph of a city street", "a close-up photograph of a machine", "a photograph of people working",
