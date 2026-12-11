@@ -878,18 +878,46 @@ import sys, json, tempfile, os, requests
 from studio import fetch as F
 import yt_dlp
 out = {}
-hits = F._yt_search("public domain film 1920s", 3, True)                 # Rona's own search: www.youtube.com
-out["search"] = len(hits)
-vid = next((h.get("id") for h in hits if h.get("id")), None)
+def _bot(e):                       # YouTube answered with its bot check: the connection (and its card) went through
+    return "not a bot" in str(e) or "Sign in to confirm" in str(e)
+vid = None
+try:
+    hits = F._yt_search("public domain film 1920s", 3, True)             # Rona's own search: www.youtube.com
+    out["search"] = len(hits)
+    vid = next((h.get("id") for h in hits if h.get("id")), None)
+except Exception as e:
+    out["search"] = "bot-check" if _bot(e) else type(e).__name__
 if vid:
-    r = requests.get(f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg", timeout=20)   # the thumbnails footage choice reads
-    out["thumbnail"] = r.status_code
+    try:
+        out["thumbnail"] = requests.get(f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg", timeout=20).status_code
+    except Exception as e:
+        out["thumbnail"] = type(e).__name__
     d = tempfile.mkdtemp()
     o = {**F._yt_base(False), "format": "worst[ext=mp4]/worst", "outtmpl": os.path.join(d, "t.%(ext)s"), "sleep_interval": 0,
          "max_sleep_interval": 0, "download_ranges": yt_dlp.utils.download_range_func(None, [(0, 2)])}
-    with yt_dlp.YoutubeDL(o) as y:                                         # the downloader itself: googlevideo.com
-        y.download([f"https://www.youtube.com/watch?v={vid}"])
-    out["download"] = sum(f.stat().st_size for f in __import__("pathlib").Path(d).iterdir())
+    try:
+        with yt_dlp.YoutubeDL(o) as y:                                     # the downloader itself: googlevideo.com
+            y.download([f"https://www.youtube.com/watch?v={vid}"])
+        out["download"] = sum(f.stat().st_size for f in __import__("pathlib").Path(d).iterdir())
+    except Exception as e:
+        out["download"] = "bot-check" if _bot(e) else type(e).__name__
+Q = "Apollo 11 moon landing"                                              # a real topic search on every source a run uses:
+H = {"User-Agent": "RonaMuseAutopilot/1.0 (setup check)"}                # Muse cards a real search, not a bare page
+for name, url, params in [
+        ("commons", "https://commons.wikimedia.org/w/api.php",
+         {"action": "query", "list": "search", "srsearch": Q, "srnamespace": 6, "format": "json", "srlimit": 1}),
+        ("wikipedia", "https://en.wikipedia.org/w/api.php",
+         {"action": "query", "list": "search", "srsearch": "Neil Armstrong", "format": "json", "srlimit": 1}),
+        ("wikidata", "https://www.wikidata.org/w/api.php",
+         {"action": "wbsearchentities", "search": "Neil Armstrong", "language": "en", "format": "json", "limit": 1}),
+        ("openverse", "https://api.openverse.org/v1/images/", {"q": Q, "page_size": 1}),
+        ("archive", "https://archive.org/advancedsearch.php",
+         {"q": Q + " AND mediatype:movies", "fl[]": "identifier", "rows": 1, "output": "json"}),
+        ("nasa", "https://images-api.nasa.gov/search", {"q": Q, "media_type": "video", "page_size": 1})]:
+    try:
+        out[name] = requests.get(url, params=params, headers=H, timeout=25).status_code
+    except Exception as e:
+        out[name] = type(e).__name__
 print("TOOLS " + json.dumps(out))
 """
 
@@ -897,8 +925,10 @@ print("TOOLS " + json.dumps(out))
 def tools_check(a):
     """the cards netcheck cannot raise: Muse asks again, with its own "Access ..." and "HTTPS/TLS connection to ..." cards, when
     the real tools connect (found in the live install: netcheck's plain requests passed at setup, then the first run met two new
-    YouTube cards from Rona's search and from yt-dlp). So setup runs Rona's own YouTube search, a thumbnail and a 2-second yt-dlp
-    download, and keeps trying while a card waits (`--wait` seconds), so every card comes while the user is there."""
+    YouTube cards from Rona's search and from yt-dlp, then wikimedia / wikipedia / youtube.com while the footage step searched
+    in the background: Muse judges each request, so a bare page passes and a real topic search is asked). So setup runs Rona's own
+    YouTube search, a thumbnail, a 2-second yt-dlp download and one real topic search on every footage and people source, and
+    keeps trying while a card waits (`--wait` seconds), so every card comes while the user is there."""
     root = root_of(a)
     end = time.time() + a.wait
     tries = 0
@@ -911,7 +941,10 @@ def tools_check(a):
         except subprocess.TimeoutExpired:
             line, why = "", ["timed out"]
         got = json.loads(line[6:]) if line else {}
-        if got.get("download") and got.get("thumbnail"):
+        src = ("commons", "wikipedia", "wikidata", "openverse", "archive", "nasa")
+        yt = got.get("search") == "bot-check" or (got.get("thumbnail") == 200 and (isinstance(got.get("download"), int)
+                                                                            or got.get("download") == "bot-check"))
+        if yt and all(got.get(k) == 200 for k in src):           # a bot check still means YouTube answered (no card waiting)
             return {"ok": True, "tries": tries, **got}
         if time.time() + 20 > end:
             return {"ok": False, "tries": tries, **got, "error": (why[0] if why else "no download")[:300],
