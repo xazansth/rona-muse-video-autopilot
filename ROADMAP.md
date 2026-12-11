@@ -61,7 +61,7 @@ add-ons market, membership, bug reports. Muse autopilot's own ffmpeg renderer is
 | 3 | Footage search: Rona's sources and options, photo fallback | done |
 | 4 | Footage review / line check with parallel Muse agents, re-fetch of misses | done |
 | 5 | HyperFrames build, sound design, render in parts, render doctor, final QC | done |
-| 6 | Repeat check, monetization check, thumbnails, AI B-roll | built, waiting for its Muse test |
+| 6 | Repeat check, monetization check, thumbnails, AI B-roll | done (V0005) |
 | 7 | One test video per style family on Muse, reviewed frame by frame, then `stable` | running (4 tests: Dispatch, Documentary, Archive Desk, Discovery) |
 
 ## Phase 2 notes
@@ -226,7 +226,13 @@ Watched frame by frame (every 3 s):
 - Tested locally: policy checks on a fake job (all warnings fire), the thumbnail sheet / pick / apply with stand-in pictures,
   the AI33 credit. Not yet tested: Rona's maker and AI33 images on Muse.
 
-## Fifth Muse test (V0005, running)
+## Fifth Muse test (V0005, done 2026-12-12 02:47)
+- DONE in 5h13m: Quality 90, WEAK 56/92 (CHECK BEFORE UPLOAD), Policy pass, 3 thumbnails (Rona's own, magazine / mosaic /
+  fanned cards; 0 refused; title pass), repeat history started (1 video). Drive:
+  https://drive.google.com/file/d/1Hft0PLA8BlpEf4_XVL7PTNTwBzXCtjDM/view - folder
+  https://drive.google.com/drive/folders/1D6AvwA1wTapTYd9L5XpOfR_YianjJnWM
+- Phase 6 on Muse: policy script / edit / repeat / final, thumbs make / pick / apply, upload of the thumbnails, remember: all
+  worked first time. Muse restarted twice (archive find, render) and recovered both times.
 - Wright brothers, Archive Desk+. Found and fixed during the run (fc61763 and the next commit):
   - a relative `--job` put `style.json` under the rona root: every job path is now made absolute;
   - the people step dropped Wilbur Wright as "the same person" as Orville (same surname): only a title ("President
