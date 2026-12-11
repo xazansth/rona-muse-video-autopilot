@@ -498,9 +498,10 @@ def shot_lengths(proj, shots):
     return {str(s["id"]): (shots[i + 1]["start"] if i + 1 < len(shots) else total) - s["start"] for i, s in enumerate(shots)}
 
 
-def targets(misses, plan, lens, ids=None, cap=40):
-    """the misses this step tries: no footage first, then hard, then soft, the longest on screen first (as redo-pick)"""
-    kinds = {str(s["id"]): s.get("kind") for s in plan.get("shots") or []}
+def targets(misses, plan, lens, ids=None, cap=40, keep=()):
+    """the misses this step tries: no footage first, then hard, then soft, the longest on screen first (as redo-pick); never
+    a shot in keep (the people step's portraits)"""
+    kinds = {str(s["id"]): s.get("kind") for s in plan.get("shots") or [] if str(s["id"]) not in keep}
     rows = []
     for m in misses if isinstance(misses, list) else []:
         sid = str(m.get("id", "")).lstrip("#")
@@ -530,7 +531,8 @@ def main(a):
     shots = {str(s["id"]): s for s in plan.get("shots") or []}
     lens = shot_lengths(proj, plan.get("shots") or [])
     ids = {int(x) for x in a.ids.split(",") if x.strip().isdigit()} if a.ids else None
-    todo = targets(misses, plan, lens, ids, a.max)
+    from people_photos import person_shots
+    todo = targets(misses, plan, lens, ids, a.max, person_shots(proj))
     stp = proj / "review" / "archive.json"
     st = json.loads(stp.read_text(encoding="utf-8")) if stp.exists() else {}
     st.setdefault("filled", {}); st.setdefault("tried", []); st.setdefault("used", []); st.setdefault("cands", {})

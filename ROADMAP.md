@@ -226,6 +226,17 @@ Watched frame by frame (every 3 s):
 - Tested locally: policy checks on a fake job (all warnings fire), the thumbnail sheet / pick / apply with stand-in pictures,
   the AI33 credit. Not yet tested: Rona's maker and AI33 images on Muse.
 
+## Fifth Muse test (V0005, running)
+- Wright brothers, Archive Desk+. Found and fixed during the run (fc61763 and the next commit):
+  - a relative `--job` put `style.json` under the rona root: every job path is now made absolute;
+  - the people step dropped Wilbur Wright as "the same person" as Orville (same surname): only a title ("President
+    Roosevelt") or the same first name now means the same person;
+  - Lilienthal and Langley were skipped because the shot where the name starts was a card: it now looks ahead ~6 s;
+  - the reviewer called Orville's portrait a hard miss (the line was about his machine): redo-pick and the archive step now
+    leave the people step's portraits alone.
+- AI b-roll: Rona's picker found no shot that suits an AI image in a history video (every line is a real person, place or
+  event) - correct, 0 credits.
+
 ## How to work on any phase
 Change the code on `main`, test locally with `dev/`, then on Muse with "test the newest version", review the video
 frame by frame, and only then move it to `stable`. Run `python rona_muse_video_autopilot/scripts/selftest.py`

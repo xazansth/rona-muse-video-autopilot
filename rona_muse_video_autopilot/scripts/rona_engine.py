@@ -731,6 +731,10 @@ def redo_pick(a):
         filled = set(json.loads((proj / "review" / "archive.json").read_text(encoding="utf-8")).get("filled") or {})
     except (OSError, ValueError, AttributeError):
         filled = set()
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from people_photos import person_shots                 # the people step's portraits stay (the reviewer reads the line)
+    people = person_shots(proj)
+    filled |= people
     try:
         total = float(json.loads((proj / "words.json").read_text(encoding="utf-8"))["duration"]) + 0.4
     except (OSError, ValueError, KeyError):
@@ -750,7 +754,7 @@ def redo_pick(a):
     ids = [r[2] for r in rows]
     take, left = ids[:a.max], ids[a.max:]
     return {"slug": a.slug, "misses": len(ids), "redo": ",".join(map(str, take)), "redo_count": len(take),
-            "left": left, "archive_filled": sorted(int(x) for x in filled), "next": (f"rona_engine.py run studio.review redo {a.slug} {','.join(map(str, take))} --detach"
+            "left": left, "archive_filled": sorted(int(x) for x in filled - people), "person_shots": sorted(int(x) for x in people), "next": (f"rona_engine.py run studio.review redo {a.slug} {','.join(map(str, take))} --detach"
                                    if take else "nothing to redo")}
 
 

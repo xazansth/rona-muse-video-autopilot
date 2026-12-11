@@ -314,9 +314,11 @@ def main(a):
         key = name.lower()
         if key in sub_low or NOT_PEOPLE.search(name) or any(key in k or k in key for k in seen):
             continue
-        last = ws[-1].lower()
-        if any(last == k.split()[-1] for k in seen):
-            continue                                     # (the same person, said with another first name / title)
+        last, first = ws[-1].lower(), ws[0].lower().rstrip(".")
+        if any(last == k.split()[-1] and (first in TITLES or first == k.split()[0] or k.split()[0].rstrip(".") in TITLES)
+               for k in seen):
+            continue                                     # (the same person with a title: "President Roosevelt"; never a
+                                                         # brother with his own first name: Orville and Wilbur Wright)
         seen.add(key)
         if len(people) >= a.max:
             break
@@ -329,8 +331,11 @@ def main(a):
         i = shot_at(shots, r["s"])
         if i is None:
             continue
-        if not usable(shots[i]) and i + 1 < len(shots) and usable(shots[i + 1]) and shots[i + 1]["start"] < r["e"] + 3:
-            i += 1
+        j = i                                            # a card or graphic where the name starts: the next shot that
+        while not usable(shots[j]) and j + 1 < len(shots) and shots[j + 1]["start"] < r["e"] + 6:
+            j += 1                                       # can hold a photo within ~6 s (found in V0005: Lilienthal, Langley)
+        if usable(shots[j]):
+            i = j
         s = shots[i]
         if not usable(s):
             st["skipped"][key] = f"its shot {s['id']} is a graphic or a card"
@@ -392,6 +397,16 @@ def main(a):
     log(f"[people] done in {(time.time() - t0) / 60:.1f} min: {len(people)} person(s), {photos} photo(s), "
         f"{cards} name card(s), {len(skipped)} name(s) skipped")
     return {"slug": a.slug, "people": people, "skipped": skipped, "photos": photos, "dry": bool(a.dry)}
+
+
+def person_shots(proj):
+    """the shots the people step gave a real person's photo: the review's redo and the archive step leave them alone (the
+    reviewer reads the line, not the name: V0005's Orville Wright portrait was a "hard miss" for a line about his machine)"""
+    try:
+        st = json.loads((Path(proj) / "people.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return set()
+    return {str(p["shot"]) for p in (st.get("done") or {}).values() if isinstance(p, dict) and p.get("photo")}
 
 
 def cli():
