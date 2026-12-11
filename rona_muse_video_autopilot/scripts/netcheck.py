@@ -35,6 +35,8 @@ SITES = [
     ("ai33.pro", "https://cdn.ai33.pro/", "AI33 audio downloads"),
     ("wikimedia.org", "https://commons.wikimedia.org/w/api.php", "Wikimedia Commons search"),
     ("wikimedia.org", "https://upload.wikimedia.org/", "Wikimedia files"),
+    ("wikidata.org", "https://www.wikidata.org/w/api.php", "the people step: who a named person is"),
+    ("wikipedia.org", "https://en.wikipedia.org/w/api.php", "the people step: the person's article"),
     ("openverse.org", "https://api.openverse.org/v1/", "Openverse search"),
     ("staticflickr.com", "https://live.staticflickr.com/", "Flickr photo files (via Openverse)"),
     ("archive.org", "https://archive.org/advancedsearch.php", "Internet Archive search and films"),
