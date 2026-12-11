@@ -50,7 +50,8 @@ WRITABLE = ("projects", "user_styles", "user_voices", "script_lab", "research", 
 LEFT_OUT = re.compile(r"^(gta_|ig_|stickman|doc3d|threed)|^gamehype$")
 RECENT = 3          # a random style differs from the channel's last RECENT videos (when there are enough styles)
 # styles Rona builds by hand with their own builder, not the shot planner: listed, but never picked yet (a later phase)
-HAND_BUILT = {"hookdoc": "Viet Documentary is built by hand with studio.hookdoc, not the shot planner"}
+HAND_BUILT = {"hookdoc": "left out on purpose: Viet Documentary is built from other channels' broadcast and interview clips "
+                          "played with their own sound (YouTube's reused-content rule; not a free licence)"}
 ACCENT = "#F5A524"  # Rona's request default: every built-in style draws its own colours from its theme
 
 

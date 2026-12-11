@@ -37,6 +37,18 @@ def installed():
 
 
 def latest(channel=DEFAULT_CHANNEL):
+    """newest commit on the channel's branch; `stable` before it exists (no version has passed its tests yet) -> main's, with
+    a note (a new account's Setup would otherwise fail on its very first update)"""
+    try:
+        return _latest(channel)
+    except Exception as e:                                   # noqa: BLE001
+        if channel == "main":
+            raise
+        log(f"no '{channel}' branch yet ({str(e)[:80]}) - using main")
+        return _latest("main")
+
+
+def _latest(channel):
     """newest commit on the branch. git ls-remote first: it has no rate limit (found live: the GitHub
     API's 60 requests/hour per IP ran out on Muse's shared address). The API is the fallback."""
     if shutil.which("git"):
@@ -46,6 +58,8 @@ def latest(channel=DEFAULT_CHANNEL):
             sha = (r.stdout or "").split()[0] if r.returncode == 0 and r.stdout.strip() else ""
             if len(sha) == 40:
                 return sha
+            if r.returncode == 0 and not r.stdout.strip():
+                raise StepError("update", f"no branch '{channel}'", retry=False)
             log(f"git ls-remote gave nothing ({(r.stderr or '').strip()[:120]}) - trying the API")
         except (OSError, subprocess.TimeoutExpired) as e:
             log(f"git ls-remote failed ({e}) - trying the API")
