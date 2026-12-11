@@ -96,6 +96,15 @@ def karaoke(ctx, t0, dur, text, times=None, y=930):
     M = _m()
     words = text.upper().split()
     eid = ctx.clip('<div class="dkar" style="top:%dpx">%s</div>' % (y, " ".join(f'<span class="dkw">{M.esc(w)}</span>' for w in words)), t0, dur, 15)
+    # (Rona Muse patch, 2026-12-11) the statement IS the spoken words, drawn where the subtitles sit: the fourth Muse test showed
+    # both on top of each other ("HIS FIRST DESIGN WAS SO UGLY" over its own subtitle) - no subtitles while it is on screen, as
+    # the GTA reply's comment asks through ctx.caps_off (hf_build._caps_off)
+    try:
+        if getattr(ctx, "caps_off", None) is None:
+            ctx.caps_off = []
+        ctx.caps_off.append((t0, t0 + dur))
+    except AttributeError:                                 # (a Ctx that takes no new attribute: the subtitles stay, as before)
+        pass
     if not times or len(times) != len(words):
         per = min(0.32, (dur - 0.8) / max(len(words), 1)); times = [t0 + 0.2 + k * per for k in range(len(words))]
     ctx.js.append(f'tl.fromTo("#{eid} .dkar",{{opacity:0,y:16}},{{opacity:1,y:0,duration:0.3,ease:"power2.out"}},{t0:.3f});')

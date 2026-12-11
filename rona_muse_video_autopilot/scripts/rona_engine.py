@@ -765,7 +765,8 @@ def archive(a):
            "--max-min", str(a.max_min)]
     if a.ids:
         cmd += ["--ids", a.ids]
-    env = env_of(root, gate=True)
+    cmd += ["--stage", a.stage]
+    env = env_of(root, gate=a.stage != "apply")
     if a.detach:
         logf = root / "projects" / a.slug / "archive.log"
         with open(logf, "ab") as fh:
@@ -780,6 +781,29 @@ def archive(a):
         res = {}
     if not res.get("ok"):
         raise StepError("rona_archive", res.get("error") or f"archive_films.py exited {p.returncode}", retry=bool(res.get("retry", True)))
+    res.pop("ok", None)
+    return res
+
+
+def people(a):
+    """real people's own photos (scripts/people_photos.py): the first shot where the narrator names a real person who belongs in
+    this video shows that person's free-licence photo (Rona's photo treatments put the name tag on it); no free photo = a name
+    card. About a minute: run it in the foreground, after the footage and before the first review."""
+    root = root_of(a)
+    if not (root / "studio").exists():
+        raise StepError("rona_setup", f"no engine root at {root}: run `rona_engine.py setup` first", retry=False)
+    py = os.environ.get("RONA_PYTHON") or sys.executable
+    cmd = [py, str(Path(__file__).resolve().parent / "people_photos.py"), a.slug, "--root", str(root), "--max", str(a.max)]
+    if a.dry:
+        cmd.append("--dry")
+    p = subprocess.run(cmd, cwd=root, env=env_of(root), capture_output=True, text=True, errors="replace", timeout=900)
+    sys.stderr.write(p.stderr[-6000:])
+    try:
+        res = json.loads((p.stdout.strip().splitlines() or ["{}"])[-1])
+    except ValueError:
+        res = {}
+    if not res.get("ok"):
+        raise StepError("rona_people", res.get("error") or f"people_photos.py exited {p.returncode}", retry=bool(res.get("retry", True)))
     res.pop("ok", None)
     return res
 
@@ -822,6 +846,13 @@ def cli():
     p.add_argument("--ids", default="", help="only these shots")
     p.add_argument("--max-min", type=float, default=40, help="stop trying new shots after this many minutes")
     p.add_argument("--detach", action="store_true", help="its own process, output in projects/<ID>/archive.log")
+    p.add_argument("--stage", choices=["find", "apply", "all"], default="find",
+                   help="find: cut up to 3 moments a shot for a worker's pick (review/archive_pick.prompt.md); apply: fill the "
+                        "picked ones; all: the picture check alone picks (no look)")
+    p = sub.add_parser("people")
+    p.add_argument("slug")
+    p.add_argument("--max", type=int, default=8, help="the most people shown")
+    p.add_argument("--dry", action="store_true", help="only say who and which photo, change nothing")
     p = sub.add_parser("wait")
     p.add_argument("slug", help="the video's ID (V0002)")
     p.add_argument("--max-min", type=float, default=45, help="return 'running' after this long (then run it again)")
@@ -831,7 +862,8 @@ def cli():
     p.add_argument("args", nargs=argparse.REMAINDER)
     a = ap.parse_args()
     return {"setup": setup, "deps": deps, "styles": styles, "pick-style": pick_style, "job": job, "run": run,
-            "render-tools": render_tools, "deliver": deliver, "wait": wait, "redo-pick": redo_pick, "archive": archive}[a.cmd](a)
+            "render-tools": render_tools, "deliver": deliver, "wait": wait, "redo-pick": redo_pick, "archive": archive,
+            "people": people}[a.cmd](a)
 
 
 if __name__ == "__main__":

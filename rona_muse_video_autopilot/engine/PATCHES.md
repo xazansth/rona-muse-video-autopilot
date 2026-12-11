@@ -6,3 +6,6 @@ Studio itself; send it upstream, then drop it here when a new Rona commit is ven
 - `studio/motion_auto.py` `article_page`: `hl` keys made ints. A plan is JSON, so the highlight map arrives as
   `{"0": "yellow"}`, and `k + 1` on a text key raised `TypeError: can only concatenate str (not "int") to str`. Found in
   the third Muse test (V0003, Archive Desk): the plan merge dropped all 17 `article_page` templates.
+- `studio/motion_discovery.py` `karaoke`: the statement is the spoken words, drawn at y 930 where the subtitles sit, and both
+  showed on top of each other (fourth Muse test, V0004, 0:30 and 3:03). It now asks for no subtitles while it is on screen
+  (`ctx.caps_off`, which `hf_build._caps_off` already reads for the GTA reply's comment).

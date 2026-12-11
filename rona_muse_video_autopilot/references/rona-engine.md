@@ -84,6 +84,23 @@ picks every sound by file name -> a Kevin MacLeod music bed (CC BY 4.0) -> `gaps
 `rona_engine.py deliver` runs the card gate and the final QC and hands `out/video.mp4`, `CREDITS.md` and
 `description_credits.txt` (free-licence sources + music only) to the Drive upload, which is the `muse` engine's.
 
+## Real people on screen
+
+`rona_engine.py people <ID> [--max 8] [--dry]` runs `scripts/people_photos.py` after the footage, before the first review.
+The names come from the voice-over (2-4 capitalised words in a row; a first name may start the sentence). Each is looked up
+on Wikidata, and only a human who belongs in the video is taken: their English Wikipedia article names the video's subject, or
+the name has a title (President, General ...) and the person was alive at the last year the narrator said. One shot per person:
+the shot where the name is first said (the next one when that is a graphic or a card). Its photo: the Wikidata image, else a
+Commons file whose name holds the whole name; public domain, CC0 or CC BY only, at least 300 px on its short side, saved as
+`media/shot_<n>_person.jpg` with `person` and `person_fill` in `sources.json`. The shot's must_show becomes the name as said
+(Rona's photo treatments put a name tag / name bar / round portrait only on a face whose spoken name the must_show holds), its
+kind becomes image, and the old must_show / queries / kind are kept in `person_was`. A style whose own templates show names
+(Discovery: `photofx.CHARACTER` never draws its name tag or name bar), or photo treatments switched off: the portrait gets
+the name card below as well. No free photo: the shot keeps its footage
+and gets a `lower_third` overlay (the name, the Wikidata role as its kicker) in the style's look. `projects/<ID>/people.json`
+keeps who was done or skipped, so a rerun changes nothing twice. Found in the fourth Muse test: Strauss, Moisseiff, Ellis,
+Morrow and Zampa were named and never shown.
+
 ## Archive films before the redo
 
 `rona_engine.py archive <ID> [--max 40] [--ids 3,7] [--detach]` runs `scripts/archive_films.py` on the review's misses (no
@@ -98,8 +115,15 @@ that clip's own score. A piece a little longer than the shot (no clip that runs 
 bars cropped, filled to 1920x1080 at 30 fps: `media/shot_<n>_ia.mp4`, with platform `archive.org` / `wikimedia-video` /
 `nasa`, the page, author and licence in `sources.json` (CREDITS.md lists it). A moment of a film is used once a video.
 `review/archive.json` keeps what it tried and filled (with the old entry), so a restart goes on where it stopped.
+Stages (`--stage`): `find` (the default) does all of the above but cuts up to 3 moments a shot from different films
+(`media/shot_<n>_ia<k>.mp4`, a 3-frame strip each in `review/archive/<n>_<k>.jpg`) and writes
+`review/archive_pick.prompt.md`; one worker looks at the strips and writes `review/archive_pick.json` (shot -> moment or
+null); `apply` fills the picked shots and deletes the rest, whose shots go to the redo. `all` is the old way (the picture
+check alone picks), for a run with no worker.
 `redo-pick` leaves the filled shots out of the redo and lists them as `archive_filled`: they go to the 2nd look with the
-redo's shots. Needs the picture check (`deps --gate on`); without it the step refuses rather than pick blind. Found in the
+redo's shots. Scored for the line's own detail (the reviewer's fix and the shot's must_show) and searched with it
+(the detail with the subject, then the detail alone), not for the subject: in the fourth Muse test any film of the bridge
+passed the picture check, and the 2nd look then passed 3 of 33 fills. One film fills at most 2 shots of a video. Needs the picture check (`deps --gate on`); without it the step refuses rather than pick blind. Found in the
 third Muse test: a 1919 topic had 89 of 113 shots weak after hours of YouTube redo.
 
 ## A capped redo

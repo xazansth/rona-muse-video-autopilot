@@ -62,7 +62,7 @@ add-ons market, membership, bug reports. Muse autopilot's own ffmpeg renderer is
 | 4 | Footage review / line check with parallel Muse agents, re-fetch of misses | done |
 | 5 | HyperFrames build, sound design, render in parts, render doctor, final QC | done |
 | 6 | Repeat check, monetization check, thumbnails, AI B-roll | |
-| 7 | One test video per style family on Muse, reviewed frame by frame, then `stable` | |
+| 7 | One test video per style family on Muse, reviewed frame by frame, then `stable` | running (4 tests: Dispatch, Documentary, Archive Desk, Discovery) |
 
 ## Phase 2 notes
 - The engine is Rona's code unchanged (`engine/`, from Rona commit in `engine/RONA_COMMIT`); Muse drives it through
@@ -183,6 +183,29 @@ re-render of part 6) cost about 1 h; the doctor left 2 freezes (join at 353.9 s,
 line check is stricter than the picture check for history lines - either count period film as fitting for "the era" lines or
 search the archive for the line's own detail; 33 fills came from 15 films, so cap the uses per film; Muse restarts are now
 the biggest time cost.
+
+## After the fourth test (2026-12-11)
+
+Watched frame by frame (every 3 s):
+- **Subtitles on the style's own words**: Discovery's `karaoke` statement ("HIS FIRST DESIGN WAS SO UGLY") is drawn at y 930,
+  on the subtitle line, and says the same words: both showed on top of each other (0:30, 3:03). Engine patch: the statement
+  turns the subtitles off while it is on screen (`ctx.caps_off`, see `engine/PATCHES.md`). Other styles' bottom labels
+  (consumer `point_label`, hookdoc `hd_label` / `hd_pill`, insolite `fact_box`, comiclore `cl_caption`) sit near the same line:
+  check them in their style's test.
+- **Named people never shown** (Strauss got a Jacksonville drawbridge): new step `rona_engine.py people` after the footage. A
+  real person checked on Wikidata gets their own free photo in the shot that first names them, and Rona's photo treatments
+  draw the name tag. With no free photo, the shot gets a name card instead. Local test on the V0004 names: Strauss (public
+  domain) and Roosevelt (CC BY) got photos; Moisseiff, Ellis, Zampa (only CC BY-SA) and Morrow got name cards. Kermit Moore
+  and Donald Bryan were skipped (no article naming the bridge).
+- **Archive fills judged on the line's detail, then looked at**: searched and scored for the reviewer's fix and the shot's
+  must_show without the subject's words; one film fills at most 2 shots. A local test showed the picture check still cannot
+  tell "cable spinning on the catwalk" from opening-day film of the finished bridge (0.976): the step now cuts up to 3 moments
+  a shot (`--stage find`), one Muse worker looks at their 3-frame strips and picks one or none (`review/archive_pick.json`),
+  and `--stage apply` fills only the picked shots, so the refused shots get the redo instead of keeping a wrong film.
+- Still open: a modern crisis-line sign at 4:03 on a safety-net line (an off-topic, sensitive picture the review passed);
+  newsreel intertitles ("FINAL TRIBUTES TO GREAT STATESMAN", 5:09) in archive fills; Muse restarts during the render (2 in
+  V0004, about 1 h).
+- Next (phase 6, not started): repeat check, monetization check, thumbnails, AI B-roll.
 
 ## How to work on any phase
 Change the code on `main`, test locally with `dev/`, then on Muse with "test the newest version", review the video
