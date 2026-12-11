@@ -25,12 +25,18 @@ USER_AGENT = "rona-muse-video-autopilot/1.0 (+https://github.com/xazansth/rona-m
 
 
 def _ssl_context():
+    """the system's certificates (Muse's network re-signs HTTPS with its own root, which only the system store and
+    SSL_CERT_FILE know) plus certifi's. Found in the fourth Muse test: with the engine's package folder on the path, its
+    fresh certifi lacked that root and every archive search failed with CERTIFICATE_VERIFY_FAILED, while selftest (no
+    package folder) passed"""
     import ssl
+    ctx = ssl.create_default_context()
     try:
         import certifi  # present wherever `requests` is installed (Muse has it)
-        return ssl.create_default_context(cafile=certifi.where())
+        ctx.load_verify_locations(cafile=certifi.where())
     except Exception:
-        return ssl.create_default_context()
+        pass
+    return ctx
 
 
 SSL_CTX = _ssl_context()

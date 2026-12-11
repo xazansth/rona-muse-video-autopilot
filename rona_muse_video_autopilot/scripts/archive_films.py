@@ -216,6 +216,7 @@ class Films:
 
     def __init__(self, tmp):
         self.tmp, self.by_key, self.searched, self.dead, self.mb = Path(tmp), {}, {}, set(), 0.0
+        self.net_fail = 0                     # searches that failed on the network (not "nothing found")
         from studio import gate
         self.gate = gate
         self.M = gate._load()
@@ -232,8 +233,9 @@ class Films:
                     self.searched[k] = fn(q)
                 except Exception as e:        # one site failing never stops the others
                     log(f"[archive] {name} search '{q[:50]}' failed: {str(e)[:120]}")
-                    self.searched[k] = []
-            out += self.searched[k]
+                    self.net_fail += 1
+                    continue                  # (not cached: a later shot asks again)
+            out += self.searched.get(k, [])
         return out
 
     def fetch(self, c):
@@ -406,6 +408,7 @@ def main(a):
         for c in films.search(subject)[:FILMS_PER_SHOT]:     # then scored for every shot
             if films.sample(c):
                 pool.append(c)
+    dead_net = 0
     for n, (sid, miss, none) in enumerate(todo, 1):
         if str(sid) in st["tried"]:
             continue
@@ -415,7 +418,7 @@ def main(a):
         shot = shots[str(sid)]
         want = list(dict.fromkeys([x for x in [miss.get("fix")] if x] + gate.wanted(shot)))[:4]
         qs = list(dict.fromkeys([x for x in [miss.get("fix")] + list(shot.get("queries") or [])[:2] if x]))
-        found = []
+        found, fail0 = [], films.net_fail
         for q in qs:
             found += [c for c in films.search(q) if c["key"] not in {f["key"] for f in found}]
         found = found[:FILMS_PER_SHOT]
@@ -450,6 +453,15 @@ def main(a):
                 old_s = gate.score(str(with_old), want)
         bar = max(a.min, (old_s or 0) + BEAT_OLD)
         line = f"[archive] shot {sid} ({n}/{len(todo)}): "
+        if not found and films.net_fail - fail0 >= len(qs) * len(SOURCES):
+            log(line + "every search failed on the network - not marked as tried (a rerun searches it again)")
+            dead_net = dead_net + 1
+            if dead_net >= 3:
+                raise StepError("archive", "3 shots in a row could not reach archive.org, commons.wikimedia.org or "
+                                "images-api.nasa.gov (see archive.log): nothing marked as tried - run it again once the "
+                                "sites answer", retry=True)
+            continue
+        dead_net = 0
         if best is None or best[0] < bar:
             log(line + (f"best {best[0]:.3f} '{best[1]['title'][:50]}' - under {bar:.2f}" if best else
                         (f"none of {n_found} free film(s) could be read" if n_found else "no free film found")) + ", left for the redo")

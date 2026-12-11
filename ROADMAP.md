@@ -169,7 +169,7 @@ longer than the shot. Filled shots skip the redo and go to the 2nd look. Local t
 then 6 min for one shot again): a 1906 Market Street film for "a horse-drawn wagon on a city street" (0.79, very good), a
 locomotive cab for "an old steam train" (0.73, weak), and on a 2nd try a 1941 Pearl Harbor newsreel for "ships in a harbor"
 (0.56: right picture, wrong event - the picture check cannot tell place or year, so the 2nd look must judge every fill).
-Not tested on Muse yet. Most of its time is film downloads (whole files, at most 200 MB each); --max-min 40 caps it. Possible
+First Muse run (V0004): every search failed with CERTIFICATE_VERIFY_FAILED - Muse re-signs HTTPS with its own root, and common.py trusted only certifi's list, which under the engine's package folder lacks it -> the system store plus certifi; a shot whose searches all failed on the network is no longer marked as tried, and 3 in a row stop the step. Most of its time is film downloads (whole files, at most 200 MB each); --max-min 40 caps it. Possible
 next: the Library of Congress' films, and a title check against the video's own place and year.
 
 ## How to work on any phase
