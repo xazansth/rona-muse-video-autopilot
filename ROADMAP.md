@@ -140,6 +140,27 @@ DONE, quality 100/100, 3:05, -14.1 LUFS, every source free-licensed. On 30576d4.
 - Open: 7 of 28 shots still weak (YouTube download skipped some shots: "no download lane"; Rona suggests proxy logins,
   which this setup does not use); the "dark tense" music search failed with IncompleteRead (fallback bed used).
 
+## Third Muse test (2026-12-10/11, V0003, 10 min, The Great Molasses Flood, Archive Desk style)
+
+DONE, quality 90/100 with WEAK 89/113, 9:25, -14.0 LUFS. On eec7312 (later fixes told to Muse during the run).
+Total 9h56m (18:00 to 03:57), with about 6 Muse runtime restarts, every one recovered by Muse itself.
+
+- Times: update 1m23s, deps 6m39s (installed protobuf; picture model cached), selftest ok (render speed 3.89),
+  netcheck 29/29 (the person approved the site cards), script 1,519 words (6 research fixes), tts 564 s, plan 111 shots,
+  footage 1h56m (+ retry-missing, + retry-skipped cleared 6 of 7), review 104 of 113 to fix, redo of all 104 for hours
+  with restarts (23 new clips), 2nd look, hardmiss 2 + 3 cards, render about 3h04m in 8 parts + a doctor round,
+  sound 159 cues + bed, deliver 6m41s, upload 7m50s (747 MB, first try).
+- Verified: c0cbe9e + 2d83579 (the picture check ran), b3d5fd6 (Muse renewed `wait` itself after every restart and
+  never sat idle), the row-by-header rule (Quality and Notes landed in the right columns).
+- Found and fixed: the plan merge dropped 17 article_page overlays (JSON keys arrived as text) -> e67bb77 (also in
+  Rona Studio 7c7e88f, listed in engine/PATCHES.md); Muse asked for a proxy refresh -> run --retry-skipped once, never
+  ask (fbc7689); the 104-shot redo took hours -> redo cap of 40, longest on screen first (2cfa6db); weak videos looked
+  done -> the WEAK W/N flag, CHECK BEFORE UPLOAD in Notes and Needs you on the Dashboard (c9cd2ed, worked first time).
+- Open: thin period footage (89 of 113 weak, 34 with no footage, holding a neighbouring picture); a 0.9 s join freeze at
+  70 s that two re-renders did not change and a 3 s freeze at 206 s where shot 40's clip ran out; deliver QC lists
+  many short freezes and slowed windows; Muse restarts keep killing detached steps. Ideas not decided: archive.org /
+  Library of Congress film sources, AI images for weak shots, Pexels for modern texture shots only.
+
 ## How to work on any phase
 Change the code on `main`, test locally with `dev/`, then on Muse with "test the newest version", review the video
 frame by frame, and only then move it to `stable`. Run `python rona_muse_video_autopilot/scripts/selftest.py`
