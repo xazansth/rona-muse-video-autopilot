@@ -55,14 +55,14 @@ No sheet template to copy: Muse builds the sheet itself from [sheet_schema.json]
 2. Send Muse:
    > Install the skill from https://github.com/xazansth/rona-muse-video-autopilot (folder `rona_muse_video_autopilot`), then set up rona autopilot. Don't create the schedule until I approve a test video.
 3. Muse asks for your keys through **secure links** (they go into Muse's Secure Vault, never into the sheet or chat):
-   - **AI33** API key (required: voice, speech-to-text, music)
+   - **AI33** API key (required for the voice-over; the only paid service. A row with your own audio uses none of it: it is transcribed on Muse's own computer, and pictures are made by Muse)
    - no stock-site keys: Rona Muse never uses Pexels or Pixabay
 4. Give Muse your **AI33 voice ID** (or let it list voices for you to pick). Not needed if you always supply your own audio.
 5. Muse installs the newest version, runs a self-test, makes the sound-effect library, and creates the **Rona Video Autopilot** sheet and Drive folder. It gives you both links.
 6. **Test:** add one row to `Videos` (Title + your Audio link, or Title only + Minutes) and say **"run rona autopilot"** (a fresh Muse side chat per test keeps it focused). Watch the video.
 7. **Schedule:** when a test video looks right, say **"create the 06:00 and 18:00 schedule"**.
 
-**Website approvals:** Muse asks you once per website a program contacts ("Allow Muse to share information with …?"). Muse's Browser settings don't cover this. During setup Muse runs `netcheck.py`, which touches every site the skill uses; choose **"Always allow this site"** on each card and scheduled runs never stop to ask. The sites: ai33.pro, wikimedia.org, openverse.org, staticflickr.com, archive.org, nasa.gov, github.com, npmjs.org, googleapis.com, pypi.org, pythonhosted.org, nodesource.com, ubuntu.com. Already set up? Tell Muse **"run netcheck"**.
+**Website approvals:** Muse asks you once per website a program contacts ("Allow Muse to share information with …?"). Muse's Browser settings don't cover this. During setup Muse runs `netcheck.py`, which touches every site the skill uses at once: about 30 cards come together, and you choose **"Always allow this site"** on each, so scheduled runs never stop to ask. Already set up? Tell Muse **"run netcheck"**.
 
 Then just add rows. To see progress, say **"rona autopilot status"**; to update now, **"update rona autopilot"**. Audio and script files must be readable by the Google account connected to that Muse (in its Drive, or shared with it). Use one sheet per Muse account.
 
@@ -77,7 +77,7 @@ To redo a video, set its Status to `REDO`. To skip one, set it to `SKIP`.
 ## Good to know
 - **Render time:** Muse's computer has no GPU. The self-test measures the real speed, and each run only starts videos that fit in its time.
 - **Licences:** footage comes only from free-licence sources and the clips you give it. It never downloads from YouTube (YouTube's terms forbid it, and reposting other channels' clips is what YouTube's reused-content rules demonetise): to use a clip you own, upload it to Drive and put the link in Footage Links. `CREDITS.md` and `description.txt` list the credits for your YouTube description.
-- **Costs:** AI33 credits for voice (and for AI images, music or AI33 sound effects if you choose them). Wikimedia, Openverse, Internet Archive and NASA are free.
+- **Costs:** AI33 credits for the voice only (none when you give your own audio). Pictures, music and sound effects cost nothing. Wikimedia, Openverse, Internet Archive and NASA are free.
 
 ## Versions: stable and main
 - **`stable`** is what every Muse install runs on its schedule (`Settings.update_channel` = `stable`, the default). A version reaches `stable` only after it has made a real test video that passed review.
