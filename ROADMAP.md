@@ -161,6 +161,17 @@ Total 9h56m (18:00 to 03:57), with about 6 Muse runtime restarts, every one reco
   many short freezes and slowed windows; Muse restarts keep killing detached steps. Ideas not decided: archive.org /
   Library of Congress film sources, AI images for weak shots, Pexels for modern texture shots only.
 
+## Archive films (after the third test)
+
+`rona_engine.py archive <ID>` runs after the first review and before redo-pick: the review's misses get free film footage from
+the Internet Archive, Wikimedia Commons video and NASA (public domain, CC0, CC BY), picked by the picture check, cut a little
+longer than the shot. Filled shots skip the redo and go to the 2nd look. Local test on 5 Molasses-Flood-era shots (16 min,
+then 6 min for one shot again): a 1906 Market Street film for "a horse-drawn wagon on a city street" (0.79, very good), a
+locomotive cab for "an old steam train" (0.73, weak), and on a 2nd try a 1941 Pearl Harbor newsreel for "ships in a harbor"
+(0.56: right picture, wrong event - the picture check cannot tell place or year, so the 2nd look must judge every fill).
+Not tested on Muse yet. Most of its time is film downloads (whole files, at most 200 MB each); --max-min 40 caps it. Possible
+next: the Library of Congress' films, and a title check against the video's own place and year.
+
 ## How to work on any phase
 Change the code on `main`, test locally with `dev/`, then on Muse with "test the newest version", review the video
 frame by frame, and only then move it to `stable`. Run `python rona_muse_video_autopilot/scripts/selftest.py`

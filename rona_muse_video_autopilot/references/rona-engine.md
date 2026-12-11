@@ -84,6 +84,24 @@ picks every sound by file name -> a Kevin MacLeod music bed (CC BY 4.0) -> `gaps
 `rona_engine.py deliver` runs the card gate and the final QC and hands `out/video.mp4`, `CREDITS.md` and
 `description_credits.txt` (free-licence sources + music only) to the Drive upload, which is the `muse` engine's.
 
+## Archive films before the redo
+
+`rona_engine.py archive <ID> [--max 40] [--ids 3,7] [--detach]` runs `scripts/archive_films.py` on the review's misses (no
+footage first, then hard, then soft, the longest on screen first). For each shot it searches the Internet Archive (public-domain
+and CC films: newsreels, educational and industrial films), Wikimedia Commons video and NASA with the reviewer's search words and
+the shot's own, and the video's subject once for all shots. Licences: public domain, CC0 and CC BY only (share-alike would bind
+the whole video; non-commercial and no-derivatives forbid a monetised edit). Each film is downloaded whole once (at most 300 MB,
+6 GB a run; WebM cannot be read in pieces over the web and piece reads trip Wikimedia's rate limit), 10 frames are sampled away
+from its titles and end credits, and Rona's picture check (SigLIP, the gate's own prompts and maths) scores them against what
+the shot must show. The best frame wins at 0.3 or more (Rona's library floor) and, on a shot that had a clip, at 0.05 above
+that clip's own score. A piece a little longer than the shot (no clip that runs out and freezes) is cut around it, its black
+bars cropped, filled to 1920x1080 at 30 fps: `media/shot_<n>_ia.mp4`, with platform `archive.org` / `wikimedia-video` /
+`nasa`, the page, author and licence in `sources.json` (CREDITS.md lists it). A moment of a film is used once a video.
+`review/archive.json` keeps what it tried and filled (with the old entry), so a restart goes on where it stopped.
+`redo-pick` leaves the filled shots out of the redo and lists them as `archive_filled`: they go to the 2nd look with the
+redo's shots. Needs the picture check (`deps --gate on`); without it the step refuses rather than pick blind. Found in the
+third Muse test: a 1919 topic had 89 of 113 shots weak after hours of YouTube redo.
+
 ## A capped redo
 
 `rona_engine.py redo-pick <ID> [--max 40]` ranks the review's misses (`review/misses.json`) for the redo: no footage at all,
@@ -94,8 +112,8 @@ Muse, so 40 is about 1.5 hours and a 10-minute video stays inside one 12-hour sc
 ## Waiting for a background step
 
 `rona_engine.py wait <ID> [--max-min 45]` blocks until the video's engine processes (`studio.fetch`, `studio.review`,
-`studio.render_parts`, `studio.renderdoctor`, `studio.sounddesign`, `studio.plan_agents` with that ID on their command line, read
-from /proc) have all ended, printing the newest `[progress]` line every 5 minutes. It returns `{"state": "done"}`, or
+`studio.render_parts`, `studio.renderdoctor`, `studio.sounddesign`, `studio.plan_agents`, `archive_films.py` with that ID on
+their command line, read from /proc) have all ended, printing the newest `[progress]` line every 5 minutes. It returns `{"state": "done"}`, or
 `{"state": "running"}` at the time limit (start it again). Run it as Muse's own background command after every detached step:
 its end is what wakes the run, since a detached process that finishes wakes nothing.
 

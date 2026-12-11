@@ -645,7 +645,7 @@ def deliver(a):
             "qc": lines, "card_gate": "ok", "not_free_licence": free.strip()}
 
 
-ENGINE_STEP = re.compile(r"-m\s+studio\.(fetch|review|render_parts|renderdoctor|sounddesign|plan_agents)\b")
+ENGINE_STEP = re.compile(r"-m\s+studio\.(fetch|review|render_parts|renderdoctor|sounddesign|plan_agents)\b|(archive)_films\.py")
 
 
 def _engine_procs(slug):
@@ -661,7 +661,7 @@ def _engine_procs(slug):
         cmd = " ".join(x.decode("utf-8", "replace") for x in args if x)
         m = ENGINE_STEP.search(cmd)
         if m and slug in cmd.split():
-            out.append((int(d.name), m.group(1)))
+            out.append((int(d.name), m.group(1) or m.group(2)))
     return out
 
 
@@ -673,7 +673,7 @@ def _last_progress(root, slug):
             if f.stat().st_mtime < t:
                 continue
             lines = [ln for ln in f.read_text(encoding="utf-8", errors="replace").splitlines()[-200:]
-                     if ln.startswith(("[progress]", "[review]", "[render]", "[doctor]"))]
+                     if ln.startswith(("[progress]", "[review]", "[render]", "[doctor]")) or "] [archive] " in ln]
         except OSError:
             continue
         if lines:
@@ -727,6 +727,10 @@ def redo_pick(a):
     except (OSError, ValueError):
         raise StepError("rona_redo_pick", f"no review/misses.json for {a.slug}: run the review's merge first", retry=False)
     shots = plan.get("shots") or []
+    try:                                                # shots the archive step filled: they go to the 2nd look, not the redo
+        filled = set(json.loads((proj / "review" / "archive.json").read_text(encoding="utf-8")).get("filled") or {})
+    except (OSError, ValueError, AttributeError):
+        filled = set()
     try:
         total = float(json.loads((proj / "words.json").read_text(encoding="utf-8"))["duration"]) + 0.4
     except (OSError, ValueError, KeyError):
@@ -737,7 +741,7 @@ def redo_pick(a):
         if m.get("ok"):
             continue
         sid = str(m.get("id", "")).lstrip("#")
-        if not sid.isdigit():
+        if not sid.isdigit() or sid in filled:
             continue
         none = "no footage" in str(m.get("problem", "")).lower()
         rank = 0 if none else 1 if m.get("severity") == "hard" else 2
@@ -746,8 +750,38 @@ def redo_pick(a):
     ids = [r[2] for r in rows]
     take, left = ids[:a.max], ids[a.max:]
     return {"slug": a.slug, "misses": len(ids), "redo": ",".join(map(str, take)), "redo_count": len(take),
-            "left": left, "next": (f"rona_engine.py run studio.review redo {a.slug} {','.join(map(str, take))} --detach"
+            "left": left, "archive_filled": sorted(int(x) for x in filled), "next": (f"rona_engine.py run studio.review redo {a.slug} {','.join(map(str, take))} --detach"
                                    if take else "nothing to redo")}
+
+
+def archive(a):
+    """free archive films for the review's misses (scripts/archive_films.py): Internet Archive, Wikimedia Commons video and NASA,
+    picked by the picture check. --detach: its own process (output in projects/<ID>/archive.log), with `wait` behind it"""
+    root = root_of(a)
+    if not (root / "studio").exists():
+        raise StepError("rona_setup", f"no engine root at {root}: run `rona_engine.py setup` first", retry=False)
+    py = os.environ.get("RONA_PYTHON") or sys.executable
+    cmd = [py, str(Path(__file__).resolve().parent / "archive_films.py"), a.slug, "--root", str(root), "--max", str(a.max),
+           "--max-min", str(a.max_min)]
+    if a.ids:
+        cmd += ["--ids", a.ids]
+    env = env_of(root, gate=True)
+    if a.detach:
+        logf = root / "projects" / a.slug / "archive.log"
+        with open(logf, "ab") as fh:
+            p = subprocess.Popen(cmd, cwd=root, env=env, stdout=fh, stderr=fh, stdin=subprocess.DEVNULL, start_new_session=True)
+        return {"slug": a.slug, "detached": True, "pid": p.pid, "log": str(logf),
+                "next": f"rona_engine.py wait {a.slug} as your own background command; then the last line of {logf.name}"}
+    p = subprocess.run(cmd, cwd=root, env=env, capture_output=True, text=True, errors="replace")
+    sys.stderr.write(p.stderr[-6000:])
+    try:
+        res = json.loads((p.stdout.strip().splitlines() or ["{}"])[-1])
+    except ValueError:
+        res = {}
+    if not res.get("ok"):
+        raise StepError("rona_archive", res.get("error") or f"archive_films.py exited {p.returncode}", retry=bool(res.get("retry", True)))
+    res.pop("ok", None)
+    return res
 
 
 def cli():
@@ -782,6 +816,12 @@ def cli():
     p = sub.add_parser("redo-pick")
     p.add_argument("slug")
     p.add_argument("--max", type=int, default=REDO_MAX, help="the most shots one redo searches again")
+    p = sub.add_parser("archive")
+    p.add_argument("slug")
+    p.add_argument("--max", type=int, default=REDO_MAX, help="the most misses tried")
+    p.add_argument("--ids", default="", help="only these shots")
+    p.add_argument("--max-min", type=float, default=40, help="stop trying new shots after this many minutes")
+    p.add_argument("--detach", action="store_true", help="its own process, output in projects/<ID>/archive.log")
     p = sub.add_parser("wait")
     p.add_argument("slug", help="the video's ID (V0002)")
     p.add_argument("--max-min", type=float, default=45, help="return 'running' after this long (then run it again)")
@@ -791,7 +831,7 @@ def cli():
     p.add_argument("args", nargs=argparse.REMAINDER)
     a = ap.parse_args()
     return {"setup": setup, "deps": deps, "styles": styles, "pick-style": pick_style, "job": job, "run": run,
-            "render-tools": render_tools, "deliver": deliver, "wait": wait, "redo-pick": redo_pick}[a.cmd](a)
+            "render-tools": render_tools, "deliver": deliver, "wait": wait, "redo-pick": redo_pick, "archive": archive}[a.cmd](a)
 
 
 if __name__ == "__main__":
