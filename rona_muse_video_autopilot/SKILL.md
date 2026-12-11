@@ -35,6 +35,8 @@ Reference files: read them when you reach their step.
 
 ## Setup (once per person; the only mode that may ask questions)
 
+Setup's long steps (selftest, `deps`, `render-tools`, the model) can pass Muse's foreground limit and go to the background, and **a finished background step wakes nothing** (found in the live install: setup sat idle after the model retry until a person wrote). So whenever a setup step moves to the background, start a short wait of your own as a background command (`sleep 120`, then read the step's result) and go on at once; never end a turn with a setup step running and nothing to bring you back.
+
 1. **Connectors.** Confirm Google Sheets and Google Drive are connected (Google Docs is optional: script Docs can also be read through Drive). If one isn't, stop and tell the user: *Settings → Connectors → Google Sheets / Google Drive → Connect*.
 2. **Keys, in the Secure Vault only, never in the sheet or chat.** One custom connector:
    - `custom.ai33`: host `api.ai33.pro`, header `xi-api-key` (**required**: the voice-overs it writes. AI33 is the only paid service and is used only for the voice: a row with its own voice-over uses none of it, and pictures are made by Muse's own image tool)

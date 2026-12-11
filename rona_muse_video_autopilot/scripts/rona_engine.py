@@ -233,6 +233,8 @@ def env_of(root, gate=None):
     e = dict(os.environ)
     shim = Path(__file__).resolve().parent / "rona_shim"  # sitecustomize: the YouTube Data API search fallback (rona_ytapi.py)
     e["PYTHONPATH"] = os.pathsep.join([str(shim), str(root), str(pylib_of(root))] + ([e["PYTHONPATH"]] if e.get("PYTHONPATH") else []))
+    e.setdefault("HF_HUB_DISABLE_XET", "1")             # found in the live install: Hugging Face's Xet path failed with a ProxyError
+    #                                                     behind Muse's proxy on all 3 tries; the plain download works
     e["RONA_SKILL_SCRIPTS"] = str(Path(__file__).resolve().parent)   # its key helper (creds.py, common.py)
     e.setdefault("PYTHONIOENCODING", "utf-8")
     e["RONA_RUNNER"] = "muse"
