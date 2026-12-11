@@ -267,18 +267,39 @@ class Films:
                             "it the archive step cannot tell a fitting moment from a random one", retry=False)
 
     def search(self, q):
+        return self.search_many([q])
+
+    def search_many(self, qs):
+        """every query on every site at the same time (V0005: one search after another, with network timeouts, let the
+        40-minute find try only 11 of 40 shots); the results in the queries' order"""
+        jobs = [(name, fn, q, (name, " ".join(words(q)[:5]))) for q in qs for name, fn in SOURCES]
+        todo = [j for j in jobs if j[3] not in self.searched]
+
+        def one(j):
+            name, fn, q, k = j
+            try:
+                return k, fn(q), None
+            except Exception as e:            # one site failing never stops the others
+                return k, None, f"[archive] {name} search '{q[:50]}' failed: {str(e)[:120]}"
+        if todo:
+            with ThreadPoolExecutor(min(6, len(todo))) as ex:
+                for k, res, err in ex.map(one, todo):
+                    if err:
+                        log(err)
+                        self.net_fail += 1    # (not cached: a later shot asks again)
+                    else:
+                        self.searched[k] = res
         out = []
-        for name, fn in SOURCES:
-            k = (name, " ".join(words(q)[:5]))
-            if k not in self.searched:
-                try:
-                    self.searched[k] = fn(q)
-                except Exception as e:        # one site failing never stops the others
-                    log(f"[archive] {name} search '{q[:50]}' failed: {str(e)[:120]}")
-                    self.net_fail += 1
-                    continue                  # (not cached: a later shot asks again)
-            out += self.searched.get(k, [])
+        for j in jobs:
+            out += self.searched.get(j[3], [])
         return out
+
+    def prefetch(self, cands):
+        """download the films not on disk yet, 3 at a time (sampling and the picture check then run one by one)"""
+        new = [c for c in cands if c["key"] not in self.by_key and c["key"] not in self.dead and not c.get("path")]
+        if len(new) > 1:
+            with ThreadPoolExecutor(3) as ex:
+                list(ex.map(self.fetch, new))
 
     def fetch(self, c):
         """the film's file on disk (downloaded whole once) or None"""
@@ -553,7 +574,9 @@ def main(a):
         f"Commons video, NASA; free licences only; picture check >= {a.min}")
     pool = []                                                # every film found this run: later shots score them too
     if subject:                                              # the video's subject: films of the whole event, sampled once,
-        for c in films.search(subject)[:FILMS_PER_SHOT]:     # then scored for every shot
+        first = films.search(subject)[:FILMS_PER_SHOT]       # then scored for every shot
+        films.prefetch(first)
+        for c in first:
             if films.sample(c):
                 pool.append(c)
     dead_net = 0
@@ -569,9 +592,11 @@ def main(a):
         qs = detail_queries(detail, subject) + [x for x in list(shot.get("queries") or [])[:2] if x]
         qs = list(dict.fromkeys(q for q in qs if words(q)))[:5]
         found, fail0 = [], films.net_fail
-        for q in qs:
-            found += [c for c in films.search(q) if c["key"] not in {f["key"] for f in found}]
+        for c in films.search_many(qs):
+            if c["key"] not in {f["key"] for f in found}:
+                found.append(c)
         found = found[:FILMS_PER_SHOT]
+        films.prefetch(found)
         n_found = len(found)
         for c in found:
             if c["key"] not in {f["key"] for f in pool}:
