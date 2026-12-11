@@ -822,28 +822,36 @@ def _engine_run(root, args, gate=False, timeout=1800):
 
 
 def aibroll(a):
-    """AI images in some b-roll shots (Rona's studio.aibroll picks the shots and writes the prompts: never a real person, a
-    brand or evidence), each made through AI33's image API (550 credits) and put into its shot with the credit "AI image (AI33)"""
+    """AI images in some b-roll shots, made by Muse's own image tool (AI33 is only the voice). pick: Rona's studio.aibroll picks
+    the shots (never a real person, a brand or evidence) and writes one prompt each -> the list Muse makes the pictures from,
+    each saved as <dir>/<n>.png. add: every picture in <dir> goes into its shot with the credit "AI image (Muse)"."""
     root = root_of(a)
-    job = Path(a.job).resolve()
-    p = _engine_run(root, ["-m", "studio.aibroll", "pick", a.slug, "--level", a.level])
-    if p.returncode:
-        raise StepError("rona_aibroll", f"aibroll pick failed: {(p.stdout + p.stderr).strip()[-300:]}", retry=False)
-    rows = read_json(root / "projects" / a.slug / "ai_broll" / "prompts.json", []) or []
+    adir = root / "projects" / a.slug / "ai_broll" / "made"
+    if a.stage == "pick":
+        p = _engine_run(root, ["-m", "studio.aibroll", "pick", a.slug, "--level", a.level])
+        if p.returncode:
+            raise StepError("rona_aibroll", f"aibroll pick failed: {(p.stdout + p.stderr).strip()[-300:]}", retry=False)
+        rows = (read_json(root / "projects" / a.slug / "ai_broll" / "prompts.json", []) or [])[:max(0, a.max)]
+        adir.mkdir(parents=True, exist_ok=True)
+        return {"slug": a.slug, "level": a.level, "picked": len(rows), "dir": str(adir),
+                "make": [{"n": int(r["n"]), "shot": r["shot"], "save_as": str(adir / f"{int(r['n']):02d}.png"),
+                          "prompt": r["prompt"]} for r in rows],
+                "next": (f"make each picture with your own image tool (16:9) and save it as its save_as; then rona_engine.py "
+                         f"aibroll add {a.slug}") if rows else "nothing to make"}
+    rows = {int(r["n"]): r for r in read_json(root / "projects" / a.slug / "ai_broll" / "prompts.json", []) or []}
     made, failed = [], []
-    for r in rows[:max(0, a.max)]:
-        rel = f"ai_broll/{int(r['n']):02d}_shot{r['shot']}.png"
-        q = subprocess.run([sys.executable, str(Path(__file__).resolve().parent / "ai33.py"), "image", "--job", str(job),
-                            "--prompt", r["prompt"], "--out", rel], capture_output=True, text=True, errors="replace",
-                           timeout=1500)
-        if q.returncode or not (job / rel).exists():
-            failed.append({"shot": r["shot"], "why": (q.stdout + q.stderr).strip()[-200:]})
+    for f in sorted(adir.glob("*")) if adir.exists() else []:
+        n = int(f.stem) if f.stem.isdigit() else None
+        if n not in rows or f.suffix.lower() not in (".png", ".jpg", ".jpeg", ".webp"):
             continue
-        q = _engine_run(root, ["-m", "studio.aibroll", "add", a.slug, str(r["shot"]), str(job / rel), "--via", "ai33"])
-        (made if not q.returncode else failed).append({"shot": r["shot"]} if not q.returncode else
-                                                      {"shot": r["shot"], "why": (q.stdout + q.stderr).strip()[-200:]})
-    return {"slug": a.slug, "level": a.level, "picked": len(rows), "made": [m["shot"] for m in made], "failed": failed,
-            "credits_used_about": 550 * (len(made) + len(failed))}
+        q = _engine_run(root, ["-m", "studio.aibroll", "add", a.slug, str(rows[n]["shot"]), str(f), "--via", "muse"])
+        if q.returncode:
+            failed.append({"shot": rows[n]["shot"], "why": (q.stdout + q.stderr).strip()[-200:]})
+        else:
+            made.append(rows[n]["shot"])
+    return {"slug": a.slug, "added": made, "failed": failed, "missing": sorted(r["shot"] for n, r in rows.items()
+                                                                                 if r["shot"] not in made and not any(
+                                                                                     x["shot"] == r["shot"] for x in failed))}
 
 
 def thumbs(a):
@@ -851,7 +859,7 @@ def thumbs(a):
     root = root_of(a)
     args = [str(Path(__file__).resolve().parent / "thumbs.py"), a.stage, a.slug, "--root", str(root), "--job", str(Path(a.job).resolve())]
     if a.stage == "make":
-        args += ["--title", a.title, "--words", a.words, "--ai", str(a.ai), "--ai-prompt", a.ai_prompt]
+        args += ["--title", a.title, "--words", a.words] + (["--ai-dir", str(Path(a.ai_dir).resolve())] if a.ai_dir else [])
     p = _engine_run(root, args, gate=True)
     try:
         res = json.loads((p.stdout.strip().splitlines() or ["{}"])[-1])
@@ -859,6 +867,27 @@ def thumbs(a):
         res = {}
     if not res.get("ok"):
         raise StepError("rona_thumbs", res.get("error") or f"thumbs.py exited {p.returncode}", retry=bool(res.get("retry", True)))
+    res.pop("ok", None)
+    return res
+
+
+def transcribe(a):
+    """the user's own voice-over -> transcript.json + script.txt with Muse's CPU (scripts/transcribe_local.py): no AI33. The
+    first time: faster-whisper into rona_pylib (about 60 MB)"""
+    root = root_of(a)
+    lib = pylib_of(root)
+    lib.mkdir(parents=True, exist_ok=True)
+    if _missing(lib, ["faster-whisper>=1.0"]):
+        _pip(lib, ["faster-whisper>=1.0"])
+    args = [str(Path(__file__).resolve().parent / "transcribe_local.py"), "--job", str(Path(a.job).resolve()), "--model", a.model]
+    args += ["--keep-script"] if a.keep_script else []
+    p = _engine_run(root, args, timeout=3600)
+    try:
+        res = json.loads((p.stdout.strip().splitlines() or ["{}"])[-1])
+    except ValueError:
+        res = {}
+    if not res.get("ok"):
+        raise StepError("rona_transcribe", res.get("error") or f"transcribe_local.py exited {p.returncode}", retry=False)
     res.pop("ok", None)
     return res
 
@@ -923,18 +952,21 @@ def cli():
                    help="find: cut up to 3 moments a shot for a worker's pick (review/archive_pick.prompt.md); apply: fill the "
                         "picked ones; all: the picture check alone picks (no look)")
     p = sub.add_parser("aibroll")
+    p.add_argument("stage", choices=["pick", "add"])
     p.add_argument("slug")
-    p.add_argument("--job", required=True, help="the Muse job folder (AI33 keeps its task state there)")
-    p.add_argument("--level", choices=["few", "some"], required=True)
-    p.add_argument("--max", type=int, default=10, help="the most pictures made (Settings ai_images_max_per_video)")
+    p.add_argument("--level", choices=["few", "some"], default="few")
+    p.add_argument("--max", type=int, default=10, help="the most pictures (Settings ai_images_max_per_video)")
     p = sub.add_parser("thumbs")
     p.add_argument("stage", choices=["make", "apply"])
     p.add_argument("slug")
     p.add_argument("--job", required=True)
     p.add_argument("--title", default="")
     p.add_argument("--words", default="")
-    p.add_argument("--ai", type=int, default=0)
-    p.add_argument("--ai-prompt", default="")
+    p.add_argument("--ai-dir", default="", help="pictures Muse made with its own image tool")
+    p = sub.add_parser("transcribe")
+    p.add_argument("--job", required=True)
+    p.add_argument("--keep-script", action="store_true")
+    p.add_argument("--model", default="base")
     p = sub.add_parser("screen")
     p.add_argument("slug")
     p.add_argument("--hardmiss", action="store_true")
@@ -953,7 +985,7 @@ def cli():
     a = ap.parse_args()
     return {"setup": setup, "deps": deps, "styles": styles, "pick-style": pick_style, "job": job, "run": run,
             "render-tools": render_tools, "deliver": deliver, "wait": wait, "redo-pick": redo_pick, "archive": archive,
-            "people": people, "aibroll": aibroll, "thumbs": thumbs, "screen": screen}[a.cmd](a)
+            "people": people, "aibroll": aibroll, "thumbs": thumbs, "screen": screen, "transcribe": transcribe}[a.cmd](a)
 
 
 if __name__ == "__main__":

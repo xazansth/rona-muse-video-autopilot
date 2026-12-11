@@ -243,6 +243,10 @@ Watched frame by frame (every 3 s):
   intertitle and passes a newspaper line; the pool found 254 free Wright-brothers photos and offered a 1903 glider photo for
   the glider line; apply turns a picked photo's shot into a photo shot.
 
+## AI33 only for the voice (2026-12-12, the user's decision)
+- Own voice-over -> transcribed on Muse's CPU (faster-whisper), no AI33. AI b-roll pictures and AI thumbnails -> Muse's own
+  image tool. No AI33 music, sound effects or pictures; `engine` defaults to `rona`.
+
 ## How to work on any phase
 Change the code on `main`, test locally with `dev/`, then on Muse with "test the newest version", review the video
 frame by frame, and only then move it to `stable`. Run `python rona_muse_video_autopilot/scripts/selftest.py`

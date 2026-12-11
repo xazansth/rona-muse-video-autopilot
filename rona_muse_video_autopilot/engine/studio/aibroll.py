@@ -637,8 +637,8 @@ def model_from(name):
 
 # (2026-11-22 review F8) where the member made the picture - add --via (the page's drops: Arena) - named by its credit, in the
 # frame too: a ChatGPT picture said "AI image (Arena)". VIA_MODEL: its model when the picture names none (ChatGPT has one)
-VIA = {"arena": "Arena", "chatgpt": "ChatGPT", "ai33": "AI33"}   # (Rona Muse patch: ai33 = made through AI33's image API)
-VIA_MODEL = {"chatgpt": "GPT image", "ai33": "AI33 image"}
+VIA = {"arena": "Arena", "chatgpt": "ChatGPT", "muse": "Muse"}   # (Rona Muse patch: muse = made by Muse's own image tool)
+VIA_MODEL = {"chatgpt": "GPT image", "muse": "Muse image"}
 
 
 def credit(model="", via="arena"):

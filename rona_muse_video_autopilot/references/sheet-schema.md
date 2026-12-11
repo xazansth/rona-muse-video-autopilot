@@ -12,7 +12,7 @@ One Google Sheet controls everything. **`sheet_schema.json` is the exact definit
 | `Audio` | you | A Drive link to a finished voice-over (mp3, wav or m4a). If set, AI33 voice is not used. |
 | `Style` | you | One of the names in the `Styles` tab. Blank means `default_style` (engine `muse`) or `rona_default_style` (engine `rona`: `random` = a random style among the ones whose niche fits the video). |
 | `Minutes` | you | Target length (1-60) for a script Muse writes. Ignored when Script or Audio is given. |
-| `Visuals` | you | `mixed` · `stock` · `archive` · `ai33_image` · `muse_image` · `muse_video`. Blank means `default_visuals`. |
+| `Visuals` | you | `mixed` · `stock` · `archive` · `muse_image` · `muse_video`. Blank means `default_visuals`. (An old `ai33_image` counts as `muse_image`: AI33 is used only for the voice.) |
 | `Music` | you | `none` · `ai33` · `drive_folder` · `muse` · `generated` (made in Python, free). Muse has no music tool yet: `muse` uses `drive_folder`, else `ai33`, else `generated`; a source that fails falls through the same way. Blank means `default_music`. |
 | `SFX` | you | `on` · `off`: sound effects on transitions and text. Blank means `default_sfx`. |
 | `Captions` | you | `style` (the style decides) · `none` (no text at all) · `keywords` (animated key words only) · `kinetic` (key words + word-by-word captions) · `full` (key words + plain captions). Blank means `default_captions`. |
@@ -24,7 +24,7 @@ One Google Sheet controls everything. **`sheet_schema.json` is the exact definit
 | `Thumbnail` | Muse | Engine `rona`: the link of the best thumbnail (`thumb_1.jpg`; the 2nd and 3rd are in the same Drive folder). |
 | `Policy` | Muse | Engine `rona`: YouTube monetization and repeat checks (`references/monetization.md`): `pass`, or `warn: <reasons>`; notes after `|` (e.g. the synthetic-content box for AI images). |
 | `Notes` | you | Extra instructions for this video (angle, facts to include, things to avoid). |
-| `Sources` | you | Exactly where footage may come from, a comma list: `wikimedia` (photos and videos), `openverse` (openly licensed photos from Flickr, museums and more), `archive`, `nasa`, `own`, `ai33_image`. Only public domain, CC0 and CC BY material is ever used (never CC BY-SA or NC). Examples: real footage only = `wikimedia,openverse,archive,nasa,own`; only your clips = `own`; real + AI for gaps = `wikimedia,openverse,archive,ai33_image`. Blank means `default_sources`, then `Visuals`. With `ai33_image` in the list, a shot with no good real footage gets an AI33 picture instead of a weak clip. |
+| `Sources` | you | Exactly where footage may come from, a comma list: `wikimedia` (photos and videos), `openverse` (openly licensed photos from Flickr, museums and more), `archive`, `nasa`, `own`, `muse_image`. Only public domain, CC0 and CC BY material is ever used (never CC BY-SA or NC). Examples: real footage only = `wikimedia,openverse,archive,nasa,own`; only your clips = `own`; real + AI for gaps = `wikimedia,openverse,archive,ai33_image`. Blank means `default_sources`, then `Visuals`. With `ai33_image` in the list, a shot with no good real footage gets an AI33 picture instead of a weak clip. |
 | `Footage Links` | you | Your own or licensed clips for this video, one link per line: Google Drive files or folders, or direct links to files you have the rights to. Muse cuts them into pieces and uses the ones that fit first. YouTube links are skipped (YouTube's terms forbid downloading): upload the file to Drive instead. |
 
 ### The four input cases

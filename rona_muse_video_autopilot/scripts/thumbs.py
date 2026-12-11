@@ -1,7 +1,7 @@
-"""Thumbnails for a Rona video: Rona's own 10 (made from the video's own pictures, free) plus, when asked, AI33 pictures; one
+"""Thumbnails for a Rona video: Rona's own 10 (made from the video's own pictures, free) plus, when asked, pictures Muse made; one
 Muse worker ranks them and checks each against YouTube's thumbnail rules; the best 3 go to the job for the Drive upload.
 
-  python3 thumbs.py make <ID> --root <$WORK/rona> --job <$WORK/jobs/ID> [--words "A|B"] [--ai 2 --ai-prompt "..."]
+  python3 thumbs.py make <ID> --root <$WORK/rona> --job <$WORK/jobs/ID> [--words "A|B"] [--ai-dir <folder of Muse's pictures>]
       -> projects/<ID>/out/thumbnail/pick_sheet.jpg (every candidate, numbered) + pick.prompt.md (the worker's prompt)
   python3 thumbs.py apply <ID> --root <$WORK/rona> --job <$WORK/jobs/ID>
       -> <job>/out/thumbnails/thumb_1.jpg ... thumb_3.jpg (ranked), <job>/state/thumbs.json (layout, policy)
@@ -23,7 +23,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import StepError, log, main_wrap  # noqa: E402
 
 KEEP = 3
-AI_RULES = (" 16:9 YouTube thumbnail. No real person's face or likeness, no logos, no brand names, no watermark, no gore,"
+AI_RULES = (  # the rules every AI thumbnail picture follows (SKILL.md gives them to Muse's image tool)
+    " 16:9 YouTube thumbnail. No real person's face or likeness, no logos, no brand names, no watermark, no gore,"
             " no weapons pointed at anyone. Leave the top-left third calm for the title words.")
 
 
@@ -48,29 +49,26 @@ def own_thumbs(root, slug, words):
              or f.stem.split("_", 1)[-1]} for f in files]
 
 
-def ai_thumbs(root, slug, job, prompt, n):
+def ai_thumbs(root, slug, ai_dir):
+    """the pictures Muse made with its own image tool (never AI33: AI33 is only the voice), fitted to YouTube's 1920x1080"""
     out = []
-    if not prompt or n <= 0:
+    if not ai_dir:
+        return out
+    src = Path(ai_dir).resolve()
+    files = sorted(p for p in src.glob("*") if p.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp")) if src.is_dir() else []
+    if not files:
+        log(f"[thumbs] no picture in {src}: Rona's own thumbnails only")
         return out
     d = tfolder(root, slug) / "ai"
     d.mkdir(parents=True, exist_ok=True)
     sys.path.insert(0, str(root))
     from studio import thumbnail as T
-    for k in range(1, n + 1):
-        raw = d / f"ai_{k}.png"
-        rel = os.path.relpath(raw, job)
-        p = subprocess.run([sys.executable, str(Path(__file__).resolve().parent / "ai33.py"), "image", "--job", str(job),
-                            "--prompt", (prompt.strip() + (f" Variation {k}." if k > 1 else "") + AI_RULES)[:4900],
-                            "--out", rel], capture_output=True, text=True, errors="replace", timeout=1500)
-        if p.returncode or not raw.exists():
-            log(f"[thumbs] AI33 picture {k} failed: {(p.stdout + p.stderr).strip()[-300:]}")
-            continue
-        fit = {}
-        yt = d / f"ai_{k}_yt.jpg"
+    for k, raw in enumerate(files[:4], 1):
+        yt = d / f"muse_{k}_yt.jpg"
         try:
-            T.to_youtube(str(raw), str(yt), fit)
+            T.to_youtube(str(raw), str(yt), {})
         except Exception as e:                           # noqa: BLE001 - one picture, never the step
-            log(f"[thumbs] AI33 picture {k} could not be fitted: {e}")
+            log(f"[thumbs] {raw.name} could not be fitted: {e}")
             continue
         out.append({"file": str(yt), "kind": "ai", "layout": "ai"})
     return out
@@ -97,9 +95,9 @@ def pick_sheet(cands, dest):
 def make(a):
     root, job = Path(a.root).resolve(), Path(a.job).resolve()
     os.chdir(root)
-    cands = own_thumbs(root, a.slug, a.words) + ai_thumbs(root, a.slug, job, a.ai_prompt, a.ai)
+    cands = own_thumbs(root, a.slug, a.words) + ai_thumbs(root, a.slug, a.ai_dir)
     if not cands:
-        raise StepError("thumbnails", "no thumbnail was made (Rona's maker and AI33 both gave none)", retry=False)
+        raise StepError("thumbnails", "no thumbnail was made (Rona's maker gave none and no picture of Muse's)", retry=False)
     d = tfolder(root, a.slug)
     d.mkdir(parents=True, exist_ok=True)
     for i, c in enumerate(cands, 1):
@@ -143,7 +141,7 @@ Write only `{rel(d / 'pick.json')}`:
 Run no command and change no other file.
 """, encoding="utf-8")
     log(f"[thumbs] {len(cands)} candidate(s): {sum(c['kind'] == 'own' for c in cands)} Rona-made, "
-        f"{sum(c['kind'] == 'ai' for c in cands)} AI33 - pick sheet {rel(d / 'pick_sheet.jpg')}")
+        f"{sum(c['kind'] == 'ai' for c in cands)} made by Muse - pick sheet {rel(d / 'pick_sheet.jpg')}")
     return {"slug": a.slug, "candidates": len(cands), "sheet": rel(d / "pick_sheet.jpg"), "prompt": rel(pr),
             "next": f"one worker reads the prompt and writes pick.json; then thumbs.py apply {a.slug}"}
 
@@ -190,8 +188,7 @@ def cli():
         if name == "make":
             x.add_argument("--title", default="")
             x.add_argument("--words", default="", help='the thumbnail words, "A|B" (two wordings take turns)')
-            x.add_argument("--ai", type=int, default=0, help="AI33 pictures to add (550 credits each)")
-            x.add_argument("--ai-prompt", default="", help="the scene: the ONE subject at its most dramatic moment, no person")
+            x.add_argument("--ai-dir", default="", help="a folder of thumbnail pictures Muse made with its own image tool")
     a = ap.parse_args()
     return make(a) if a.cmd == "make" else apply(a)
 

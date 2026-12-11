@@ -162,3 +162,14 @@ claim the video; CREDITS.md lists them first and the row's Notes says how many.
   the picture next to it.
 - **Bottom labels** (engine patch): Consumer's point labels, Hook Doc's labels and pills, Insolite's fact boxes and Comic
   Lore's captions hide the subtitles under them, as Discovery's karaoke does.
+
+## AI33 only for the voice (2026-12-12)
+- A row with its own voice-over: `rona_engine.py transcribe --job <dir>` (faster-whisper "base", int8 on Muse's CPU, the audio
+  decoded by ffmpeg; about 6 s for 45 s of audio in testing) writes `transcript.json` word times and `script.txt`. No AI33.
+- AI b-roll: `rona_engine.py aibroll pick <ID> --level few|some` lists the shots and prompts; Muse makes each picture with its
+  own image tool and saves it at `save_as`; `rona_engine.py aibroll add <ID>` puts them in (credit "AI image (Muse)", engine
+  patch `VIA["muse"]`). Rona's picker chooses only lines no camera filmed (the past, space, inside a body, the future):
+  a history video often gets none.
+- Thumbnails: `thumbnails` = `own+muse` -> Muse makes 2 pictures into `<dir>/thumb_ai/`, `thumbs make --ai-dir` adds them.
+- Settings: `engine` defaults to `rona`; `sfx_source` to `builtin`; the `ai33` music / `ai33_image` visuals / `own+ai33`
+  values count as their Muse or free twins.

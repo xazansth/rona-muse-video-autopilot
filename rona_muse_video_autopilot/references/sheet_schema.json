@@ -37,7 +37,6 @@
             "mixed",
             "stock",
             "archive",
-            "ai33_image",
             "muse_image",
             "muse_video"
           ]
@@ -47,7 +46,6 @@
           "who": "user",
           "dropdown": [
             "none",
-            "ai33",
             "drive_folder",
             "muse"
           ]
@@ -177,8 +175,8 @@
         ],
         [
           "engine",
-          "muse",
-          "muse: Muse autopilot's own editor (works end to end) | rona: Rona Studio's engine (in progress: it stops after the shot plan until phases 3-5 are built)"
+          "rona",
+          "rona: Rona Studio's engine (planner agents, footage review, motion graphics, sound design - the default) | muse: the older Muse editor"
         ],
         [
           "rona_default_style",
@@ -203,12 +201,12 @@
         [
           "ai_broll",
           "off",
-          "engine rona: AI images in some b-roll, made with AI33 (550 credits each, at most ai_images_max_per_video): off | few (about 1 shot in 10) | some (about 1 shot in 4). Never a real person, a brand or evidence"
+          "engine rona: AI images in some b-roll, made by Muse's own image tool (no AI33 credits; at most ai_images_max_per_video): off | few (about 1 shot in 10) | some (about 1 shot in 4). Only lines no camera filmed (the past, space, inside a body, the future); never a real person, a brand or evidence"
         ],
         [
           "thumbnails",
           "own",
-          "engine rona: own = 10 thumbnails made from the video's own pictures (free), the best 3 kept | own+ai33 = also 2 AI33 pictures (1,100 credits) | off"
+          "engine rona: own = 10 thumbnails made from the video's own pictures, the best 3 kept | own+muse = also 2 pictures made by Muse's own image tool (no credits) | off"
         ],
         [
           "default_minutes",
@@ -223,7 +221,7 @@
         [
           "default_music",
           "none",
-          "none | ai33 | drive_folder | muse"
+          "none | drive_folder | muse (AI33 is used only for the voice; an old ai33 value counts as muse). Engine rona picks its own free music bed"
         ],
         [
           "default_sources",
@@ -257,8 +255,8 @@
         ],
         [
           "sfx_source",
-          "ai33",
-          "ai33 (made once with AI33, best) | builtin (synthesised, free)"
+          "builtin",
+          "builtin (free; engine rona uses its own library) - an old ai33 value counts as builtin: AI33 is only the voice"
         ],
         [
           "default_captions",

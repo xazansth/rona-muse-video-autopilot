@@ -1,3 +1,7 @@
+> **Used only for the voice (text-to-speech).** The image, music, sound-effect and speech-to-text endpoints below are kept for
+> reference but are no longer called: pictures are made by Muse's own image tool, a user's own voice-over is transcribed on
+> Muse's CPU (`rona_engine.py transcribe`), music and sound effects come from Rona's free library.
+
 # AI33 (OpenSpeaker) API: the parts this skill uses
 
 Source: the AI33 API documentation the user pasted on 2026-11-28. TTS result fields were confirmed on the first live run. Speech-to-text and image result fields are still unconfirmed: `ai33.py` saves the raw task JSON in `state/` for checking.

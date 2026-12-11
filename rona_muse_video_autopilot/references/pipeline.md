@@ -55,7 +55,7 @@ The edit is planned **scene by scene like a documentary editor**: what the viewe
 - `at`: the exact words in the scene's text where the text or card should land (the moment they are spoken). If left out, the pop_text or card words are looked for in the text; else the scene start.
 - `chapter`: a chapter title (≤40 chars) on the first scene of a new part; videos over 6 min, every 3-5 min. Not on scene 1.
 - `treatment` (optional): the look of the scene's full-frame shots. Photos: `kenburns`, `lighttable` (a print on a desk: objects, documents, portraits), `archive_print` (sepia print: the past). Video: `plain`, `drift`, `tilt_shift` (aerials, cities from above), `newsreel` (black-and-white film: the past). Left empty, the renderer picks one that fits each shot from the video's recipe (an archive.org film gets newsreel, an aerial often tilt-shift). Use it where the story asks (the 1970s → archive_print or newsreel), not everywhere. A treatment for the other kind of media is translated, so the intent survives whichever picture is picked: archive_print on a video → newsreel, newsreel on a photo → archive_print, lighttable on a video → plain.
-- `visual`: optional per-scene override (`stock`, `archive`, `ai33_image`, `muse_image`, `muse_video`).
+- `visual`: optional per-scene override (`stock`, `archive`, `muse_image`, `muse_video`; an old `ai33_image` counts as `muse_image`).
 - `letterbox` (optional, true): cinema bars for the scene's shots. For 1-3 dramatic lines per video, not more.
 
 **Rhythm rules** (the timeline check enforces the first):
@@ -162,7 +162,7 @@ Never download from YouTube or re-upload other creators' videos.
 3. For a bad shot: delete `media/<shot>.*` (not the `.prep.jpg` of other shots), and in picks.json choose another candidate (or change the scene's queries and set its pick to null). Run fetch `--mode fetch`, then render again. Only changed shots re-render. One review round, then move on. Log what changed.
 
 ## Music
-- `ai33`: `ai33.py music --job <dir> --prompt "<mood>"`, where `<mood>` = `variety.music_moods[recipe.music_mood]` from styles/documentary.json and the job's `recipe.json` (made by plan.py; it exists by this step)
+- `ai33`: no longer used (AI33 is only the voice): it counts as `muse`.
 - `drive_folder`: list the audio files in `music_folder`, pick one at random (not the previous video's if possible), and download it as `<job>/music.mp3`. For a video of 5 minutes or more with chapters, also pick a second, different track as `<job>/music2.mp3`.
 - Two tracks: pass `--music music.mp3,music2.mp3`. The second takes over at the chapter nearest the middle, with a 2.5 s crossfade. Every track is levelled 20 dB under the voice (measured with `ebur128`), unless `music_volume_db` is set; the render report lists `music_levels_db`.
 - `ai33` and a long video: make a second track with another mood from `variety.music_moods` only if credits allow; one track is fine.
@@ -179,7 +179,7 @@ seconds; the final loudness (-14 LUFS ±1) and length. A fail costs 20 points, a
 and at least 80. Fix a failing video once, then upload it either way with its score in the row's `Quality` column.
 
 ## Sound effects
-- `sfx_source` = `ai33`: the library `ai33.py sfx-library --work ~/workspace/rona-video-autopilot` is made once (Setup). If it's missing, make it once at the start of a run. Sounds that failed fall back to the built-in ones.
+- `sfx_source` = `ai33`: no longer used (AI33 is only the voice): it counts as `builtin`.
 - `builtin`: synthesised sounds, always available, no cost.
 - v6: a riser leads into every chapter card and a soft hit lands on stat cards; every sound plays with a slightly
   different pitch and level each time, and the same sound never plays twice within 10 s (a related one is used, or

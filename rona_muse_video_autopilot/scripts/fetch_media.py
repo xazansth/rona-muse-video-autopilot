@@ -435,6 +435,8 @@ def setup(a):
         if bad:
             raise StepError("fetch", f"unknown source(s) {bad}: use wikimedia, openverse, archive, nasa, own", retry=False)
         order = [x for x in want if x in SOURCES]
+    if a.visuals == "ai33_image":   # AI33 is used only for the voice: an AI picture is Muse's own (muse_image)
+        a.visuals = "muse_image"
     if a.visuals == "stock":   # modern video clips: the sources that have video (until Rona's video sources arrive)
         order = [s for s in order if s in VIDEO_SOURCES]
     elif a.visuals == "archive":
@@ -446,7 +448,7 @@ def setup(a):
     for sc in tl["scenes"]:
         for j, sh in enumerate(sc["shots"]):
             shots.append({"sid": f"s{int(sc['id']):04d}_{j}", "scene": sc, "j": j, "dur": sh["dur"], "start": sh["start"],
-                          "mode": sc.get("visual") or a.visuals, "queries": sh.get("queries") or sc["queries"],
+                          "mode": ("muse_image" if sc.get("visual") == "ai33_image" else sc.get("visual")) or a.visuals, "queries": sh.get("queries") or sc["queries"],
                           "layout": sh.get("layout", "full")})
     return job, style, tl, order, shots
 
@@ -818,7 +820,8 @@ def mode_fetch(a):
                     seen_shoots.append((h, (c.get("author") or "").strip().lower(), _title_words(c)))
                     break
         allowed = [x.strip() for x in (a.sources or "").split(",")]
-        if not picked and picks and "ai33_image" in allowed and ai_used < a.ai_images_max:
+        if False and not picked and picks and "ai33_image" in allowed and ai_used < a.ai_images_max:   # (off: AI33 is only the
+            # voice; a shot that keeps nothing is listed for Muse's own picture, as muse_image shots are)
             # nothing real fitted, even after round 2: an AI picture of the line beats a wrong clip
             prompt = f"{style['ai_image_prompt']} {sh['queries'][0]}. {sc['text'][:300]}"
             try:
