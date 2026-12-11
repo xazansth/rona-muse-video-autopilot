@@ -62,7 +62,7 @@ No sheet template to copy: Muse builds the sheet itself from [sheet_schema.json]
 6. **Test:** add one row to `Videos` (Title + your Audio link, or Title only + Minutes) and say **"run rona autopilot"** (a fresh Muse side chat per test keeps it focused). Watch the video.
 7. **Schedule:** when a test video looks right, say **"create the 06:00 and 18:00 schedule"**.
 
-**Website approvals:** Muse asks you once per website a program contacts ("Allow Muse to share information with …?"). Muse's Browser settings don't cover this. During setup Muse runs `netcheck.py`, which touches every site the skill uses at once: about 30 cards come together, and you choose **"Always allow this site"** on each, so scheduled runs never stop to ask. Already set up? Tell Muse **"run netcheck"**.
+**Website approvals:** Muse asks you once per website a program contacts ("Allow Muse to share information with …?"). Muse's Browser settings don't cover this. During setup Muse runs `netcheck.py`, which touches every site the skill uses at once: about 30 cards come together, and you choose **"Always allow this site"** on each, so scheduled runs never stop to ask. A few more cards ("Access www.youtube.com", "HTTPS/TLS connection to …") come when the real tools connect for the first time: setup's `tools-check` makes a real YouTube search and a 2-second download so they come while you are there too. Already set up? Tell Muse **"run netcheck"**.
 
 Then just add rows. To see progress, say **"rona autopilot status"**; to update now, **"update rona autopilot"**. Audio and script files must be readable by the Google account connected to that Muse (in its Drive, or shared with it). Use one sheet per Muse account.
 
