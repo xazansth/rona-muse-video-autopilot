@@ -189,8 +189,9 @@ def gate_model(root):
     downloaded: <why>". Found in the second Muse test: deps only proved torch imports, so the footage step had to download the
     ~800 MB model mid-run, huggingface.co did not answer and the whole fetch ran without the picture check."""
     for attempt in range(3):
-        r = subprocess.run([sys.executable, "-c", _MODEL_PY, GATE_MODEL], env=env_of(root, gate=False), capture_output=True,
-                           text=True)
+        env = env_of(root, gate=False)
+        env.pop("HF_HUB_OFFLINE", None)                 # this is the one step that may download it
+        r = subprocess.run([sys.executable, "-c", _MODEL_PY, GATE_MODEL], env=env, capture_output=True, text=True)
         if r.returncode == 0:
             return (r.stdout.strip().splitlines() or ["cached"])[-1]
         why = (r.stderr or r.stdout or "").strip().splitlines()
@@ -241,6 +242,9 @@ def env_of(root, gate=None):
     for k, v in MUSE_ENV.items():
         e.setdefault(k, v)
     e["HF_HOME"] = str(root.parent / "tools" / "hf")      # the picture check's model, kept across restarts
+    if (Path(e["HF_HOME"]) / "hub" / ("models--" + GATE_MODEL.replace("/", "--")) / "snapshots").is_dir():
+        e.setdefault("HF_HUB_OFFLINE", "1")             # model already here: no check for a newer one at every load (found in the
+        #                                                 live install: it raised huggingface.co cards in the night's background work)
     tmp = root.parent / "tools" / "tmp"                 # every engine temp file goes here, not /tmp (found on Muse: /tmp is a 512 MB
     tmp.mkdir(parents=True, exist_ok=True)              # tmpfs; the render's parts stopped with "Low disk space - 0.5 GB free")
     for k in ("TMPDIR", "TEMP", "TMP"):
