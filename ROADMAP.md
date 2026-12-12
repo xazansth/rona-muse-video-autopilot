@@ -287,3 +287,11 @@ before every commit.
   - people step: Dispatch's layout shots counted as cards, so Howard Carter got no portrait - a layout shot can hold one
 - Still open: YouTube bot checks on Muse's IP close the YouTube lane for some shots in every run (no cookies / proxies by
   design), so free archives carry most shots; WEAK counts stay high on thin-footage topics.
+
+### After watching V0001 / V0002 (fixed before `stable`, 2026-12-12)
+- Dispatch's wire headline broke words mid-word and ran off the strip: letters grouped per word, the first line sized to fit.
+- Three V0001 shots were AI-generated video of Howard Carter (channel "Redrawn AI"), one V0002 shot another channel's cartoon
+  documentary ("HGDocu"): the YouTube filter reads the channel too; the screen check flags AI-made credits and docu channels.
+- Upright phone videos in baked-in black bars (V0001 1:54): flagged by the screen check.
+- Modern stock on 1930s lines (V0002 block walls, a gutter): Rona's archive mode never turned on because the scripts spell years
+  in words - era() now reads them. `stable` = 74d4e34. First video on it: watch it before promoting anything newer.
