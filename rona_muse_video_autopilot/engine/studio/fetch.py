@@ -230,6 +230,19 @@ def _yt_search(query, limit=8, cc=True, own_login=None):
     return list((info or {}).get("entries") or [])
 
 
+# AI-made video, by its title or its CHANNEL (Muse autopilot live install V0001: three shots of an AI-drawn "Howard Carter" from a
+# channel named "Redrawn AI", titled "Buried Beneath the Sun: How Howard Carter Found Tutankhamun's Tomb" - a real person's AI
+# likeness, YouTube's altered content); and someone else's documentary by its channel ("HGDocu": "documentary" in a title only)
+AI_MADE = re.compile(r"\b(ai|a\.i\.)\b|\bai[- ]?(generated|art|animat\w*|video|film|made)|midjourney|\bsora\b|\bveo\s?\d|\bkling\b|"
+                     r"runway\s?(ml|gen)|stable diffusion|\bredrawn\b|re-?imagined|brought to life", re.I)
+DOCU_CH = re.compile(r"docu", re.I)
+
+
+def made_by_ai(e):
+    """a search hit / an entry whose title, channel or uploader says it was made by AI"""
+    return bool(AI_MADE.search(" ".join(str(e.get(k) or "") for k in ("title", "channel", "uploader", "author"))))
+
+
 def yt_candidates(query, min_dur, limit=8, cc=True, entries=None, max_dur=3600):
     """cc=False (plan "any_license": true) searches all of YouTube; reviews/walkthroughs are then allowed because
     for a niche subject they are the only footage (talking heads are still rejected frame by frame).
@@ -250,7 +263,8 @@ def yt_candidates(query, min_dur, limit=8, cc=True, entries=None, max_dur=3600):
     rank = {id(e): k for k, e in enumerate(entries)}         # (its place in the search's own order)
     out = [e for e in entries
            if e.get("id") and min_dur + 6 <= (e.get("duration") or 0) <= max_dur and "/shorts/" not in (e.get("url") or "")
-           and not any(hit(b, (e.get("title") or "").lower()) for b in bad) and not (cc and vlog.search(e.get("title") or ""))]
+           and not any(hit(b, (e.get("title") or "").lower()) for b in bad) and not (cc and vlog.search(e.get("title") or ""))
+           and not made_by_ai(e) and not (cc and DOCU_CH.search(str(e.get("channel") or e.get("uploader") or "")))]
     # the good words sort inside the search's first SEARCH_FIRST hits, then inside the rest (footage round 3, gap 16: ranks 9-16 come
     # after every old one). A tuple on purpose: a "try last" element (gap 10's broadcaster list, Rona's call) goes in front of it
     out.sort(key=lambda e: (rank[id(e)] >= SEARCH_FIRST, -sum(g in (e.get("title") or "").lower() for g in good)))

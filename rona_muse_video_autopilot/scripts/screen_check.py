@@ -15,6 +15,9 @@ What it looks for, on 3 frames of every clip and photo (SigLIP, the picture chec
   - someone else's presenter: a person talking to the camera, a man giving a talk to an audience (video clips only)
   - a badly damaged film (black blotches of decay)
   - video game footage
+  - a phone video filmed upright inside black side bars (live install V0001 at 1:54: three of them in a row) - a pixel test with
+    Rona's own bar finder (gate._bar_box), no model; 4:3 archive film (75% of the width) stays
+  - a video made by AI, by its credit line (title / channel: live install V0001 had an AI-drawn Howard Carter from "Redrawn AI")
 Shots the channel made (cards, graphics, templates) and the people step's portraits are not looked at.
 """
 import argparse
@@ -56,6 +59,23 @@ TEXT_OK = re.compile(r"\b(document|newspaper|headline|letter|telegram|patent|sig
 BURIAL_OK = re.compile(r"\b(mumm(y|ies|ified)|tomb|burial|buried|grave|coffin|sarcophag\w*|remains|skeleton|bones?|"
                        r"pharaoh|embalm\w*|funeral|corpse|body|bodies|archaeolog\w*|excavat\w*)\b", re.I)
 FRACS = (0.15, 0.5, 0.85)
+WHY = {"pillarbox": "an upright phone video inside black bars", "ai_made": "a video made by AI (its title / channel says so)",
+       "docu": "a clip of another channel's documentary (its channel name)"}
+PILLAR_W = 0.6                 # a picture this narrow inside black side bars: an upright phone video (9:16 is 32% of 16:9, 4:3 is 75%)
+
+
+def pillarbox(ims):
+    """2 of the 3 frames show the picture inside black side bars narrower than PILLAR_W of the frame (Rona puts an upright clip
+    on a blurred copy of itself, but bars baked into a 16:9 file reach the screen as they are)"""
+    import numpy as np
+    from studio import gate
+    n = 0
+    for im in ims:
+        g = np.asarray(im.convert("L"), dtype=np.float32)
+        box = gate._bar_box(g)
+        if box and (box[1] - box[0]) < PILLAR_W * g.shape[1]:
+            n += 1
+    return n >= min(2, len(ims))
 
 
 def _model():
@@ -98,6 +118,7 @@ def main(a):
     plan = json.loads((proj / "plan.json").read_text(encoding="utf-8"))
     reg = json.loads((proj / "sources.json").read_text(encoding="utf-8"))
     from people_photos import person_shots
+    from studio.fetch import DOCU_CH, made_by_ai                  # (its credit line: title + channel, whichever lane brought it)
     keep = person_shots(proj)
     M = _model()
     flagged, looked = {}, 0
@@ -120,11 +141,14 @@ def main(a):
             continue
         looked += 1
         said = " ".join(str(x) for x in [s.get("must_show"), *(s.get("queries") or [])] if x)
-        w = judge(M, ims, bool(TEXT_OK.search(said)), e.get("kind") == "video", bool(BURIAL_OK.search(said)))
+        w = ("ai_made", 1.0, 1) if made_by_ai(e) else \
+            ("docu", 1.0, 1) if e.get("kind") == "video" and DOCU_CH.search(str(e.get("channel") or "")) else \
+            ("pillarbox", 1.0, 1) if e.get("kind") == "video" and pillarbox(ims) else \
+            judge(M, ims, bool(TEXT_OK.search(said)), e.get("kind") == "video", bool(BURIAL_OK.search(said)))
         if w:
             flagged[sid] = {"what": w[0], "p": round(w[1], 2), "frame": FRACS[w[2]] if len(ims) > 1 else 0,
                             "file": e["file"], "title": str(e.get("title", ""))[:80]}
-            log(f"[screen] shot {sid}: {NEG[w[0]]} ({w[1]:.2f}) in '{flagged[sid]['title'][:50]}'")
+            log(f"[screen] shot {sid}: {NEG.get(w[0], WHY.get(w[0], w[0]))} ({w[1]:.2f}) in '{flagged[sid]['title'][:50]}'")
     out = proj / "review" / "screen.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps({"flagged": flagged, "looked": looked}, indent=1), encoding="utf-8")

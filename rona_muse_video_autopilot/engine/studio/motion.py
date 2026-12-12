@@ -85,7 +85,9 @@ class Ctx:
 
 
 def chars(text, cls="ch"):
-    return "".join(f'<span class="{cls}">{"&nbsp;" if c == " " else esc(c)}</span>' for c in text)
+    """letters grouped per word, so a line only breaks between words"""
+    return " ".join('<span style="display:inline-block;white-space:nowrap">' + "".join(f'<span class="{cls}">{esc(c)}</span>' for c in w)
+                    + "</span>" for w in str(text).split(" ") if w)
 
 
 def centre_js(ctx, cls, sel):

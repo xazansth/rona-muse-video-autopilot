@@ -16,3 +16,11 @@ Studio itself; send it upstream, then drop it here when a new Rona commit is ven
   Discovery's `karaoke` patch, so the subtitles never sit under them (found in V0004: captions over a bottom label).
 - `studio/motion_auto.py` `article_page`: paragraphs under 320 characters in all are set at 58 px, centred on the page (class
   `abig`). Found in V0005 at 2:54: one quoted sentence drew 29 px text in the top-left of an empty white page.
+- `library/style_pack/dispatch/theme.py` `_chars` and `dp_wire`: the letters are inline-blocks, so a line could break between
+  any two of them; they are now grouped per word, as `collage_paper` / `red_protocol` already do. The wire's first line (210 px
+  Anton, made for a one-word "FLASH") is sized to two lines of the strip for a long headline. Found in the live install's
+  V0001: "HOWARD CAR / TER AT THE D / OORWAY", "TWELVE STEP / S", and the second line ran off the strip.
+  The same per-word grouping in `footy_narrative/theme.py` `_chars` and `studio/motion.py` `chars` (long chapter titles).
+- `studio/fetch.py` `yt_candidates`: a hit whose title, channel or uploader says it was made by AI (`AI_MADE`, `made_by_ai`)
+  is refused, and on CC search a channel with "docu" in its name. Found in V0001: three shots of an AI-drawn Howard Carter
+  from the channel "Redrawn AI" (the title said nothing), and in V0002 a cartoon from another documentary channel ("HGDocu").

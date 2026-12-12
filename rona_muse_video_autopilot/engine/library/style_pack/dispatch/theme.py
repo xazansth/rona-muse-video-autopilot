@@ -35,14 +35,27 @@ def _typejs(sel, t, per=.03):
 
 
 def _chars(text):
-    return "".join(f'<span class="c">{"&nbsp;" if ch == " " else E(ch)}</span>' for ch in text)
+    """one span per letter (typed one by one), grouped per word: the letters are inline-blocks, so ungrouped a line broke
+    between ANY two letters ("HOWARD CAR / TER", Muse autopilot V0001 - the collage_paper / red_protocol fix)"""
+    return " ".join('<span style="display:inline-block;white-space:nowrap">' + "".join(f'<span class="c">{E(ch)}</span>' for ch in w)
+                    + "</span>" for w in str(text).split(" ") if w)
+
+
+def _wire_fs(text, k):
+    """the first wire line is 210px Anton, made for a one-word "FLASH": a long headline is sized to 2 lines of the 1160px strip
+    and its longest word to one line (Muse autopilot V0001: "TWELVE STEPS UNCOVERED" ran off the strip)"""
+    if k:
+        return ""
+    t = str(text).strip()
+    fs = int(min(210, 4000 / max(len(t), 1), 2300 / max((len(w) for w in t.split()), default=1)))
+    return "" if fs >= 210 else f' style="font-size:{max(fs, 90)}px"'
 
 
 # ------------------------------------------------------------------ WIRE: teletype strip + radio pulse
 def dp_wire(ctx, t0, dur, lines, header="ASSOCIATED PRESS  ·  TELETYPE  ·  DEC 7 1941", flag="FLASH"):
     """a yellowed teletype strip feeds up from the bottom of a dark desk and prints the lines letter by letter on the voice
     (lines: [(text, at)]); a red FLASH flag, sprocket holes on both edges, a radio waveform pulsing under it"""
-    ls = "".join(f'<p class="l{k}">{_chars(t)}</p>' for k, (t, _) in enumerate(lines))
+    ls = "".join(f'<p class="l{k}"{_wire_fs(t, k)}>{_chars(t)}</p>' for k, (t, _) in enumerate(lines))
     bars = "".join(f'<i style="left:{k * 16}px"></i>' for k in range(70))
     eid = ctx.clip(f'<div class="dpwire">{_fx()}<div class="strip"><div class="hd">{E(header)}</div><em class="fl">{E(flag)}</em>{ls}</div>'
                    f'<div class="wave">{bars}</div></div>', t0, dur, 12)

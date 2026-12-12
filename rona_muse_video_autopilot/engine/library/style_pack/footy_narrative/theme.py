@@ -29,7 +29,9 @@ def _fx(vig=True):
 
 
 def _chars(text, cls="c"):
-    return "".join(f'<span class="{cls}">{"&nbsp;" if ch == " " else E(ch)}</span>' for ch in text)
+    """letters grouped per word, so a line only breaks between words (letters are inline-blocks)"""
+    return " ".join('<span style="display:inline-block;white-space:nowrap">' + "".join(f'<span class="{cls}">{E(ch)}</span>' for ch in w)
+                    + "</span>" for w in str(text).split(" ") if w)
 
 
 def _vid(ctx, src, t0, dur, track=12, cls="fnv", start=0.0):
