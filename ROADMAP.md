@@ -261,3 +261,29 @@ Watched frame by frame (every 3 s):
 Change the code on `main`, test locally with `dev/`, then on Muse with "test the newest version", review the video
 frame by frame, and only then move it to `stable`. Run `python rona_muse_video_autopilot/scripts/selftest.py`
 before every commit.
+
+
+## Live install and schedule test (new Muse account, 2026-12-12)
+- Fresh install from the README's one message: skill, AI33 key (secure page), netcheck 37/37, selftest (render speed 5.4-5.75),
+  engine + picture check + render tools, sheet + Drive folder, voice George. About 50 minutes, most of it the 1.8 GB of packages.
+- V0001 "The Discovery of Tutankhamun's Tomb" (2 min, made with the user there): DONE 2:16, Dispatch, Policy pass, QC clean,
+  WEAK 11/27 (thin free footage of the tomb). One Muse restart in the render: recovered (part 2 re-rendered).
+- Schedules: 06:00 and 18:00 daily created. The 06:00 run fired on time, saw V0001's run lock and stood down (Succeeded).
+- V0002 "How the Hoover Dam was built" (2 min) made by a one-time SCHEDULED run with nobody touching it: started 07:08:05 on
+  time, auto-updated 99beca0 -> 5c73fc8, DONE 2:04, Archive Desk, Policy pass, QC clean, WEAK 14/23, no approval card asked.
+  Muse's run history shows "Queued" for a run that is running (misleading label, Muse's side).
+- Found and fixed during the night (all pushed):
+  - the picture-check model failed behind Muse's proxy through Hugging Face's Xet path: downloads without Xet
+  - setup went idle after a background step: setup now waits on its own background steps
+  - approval cards: Muse judges each request, so netcheck's bare pages passed while the run's real searches (background work,
+    `runtime.detached_exec`) were asked: youtube.com / www.youtube.com (also HTTPS/TLS), googlevideo.com, ytimg.com,
+    wikimedia.org, wikipedia.org, huggingface.co. Settings have no way to add a site by hand. New setup step `tools-check`:
+    a real YouTube search + thumbnail + 2 s download and a real topic search on Commons, Wikipedia, Wikidata, Openverse,
+    Archive.org and NASA, as background work, so these cards come at setup. Its first version returned a second "ok" key
+    (TypeError) - fixed
+  - the picture check re-checked Hugging Face at every load: offline once the model is cached
+  - screen check: video game footage (a Crimson Desert clip filled a Tutankhamun shot) is flagged; "dead body" split from gore
+    and allowed on burial / mummy / tomb lines (a Carter documentary moment was dropped)
+  - people step: Dispatch's layout shots counted as cards, so Howard Carter got no portrait - a layout shot can hold one
+- Still open: YouTube bot checks on Muse's IP close the YouTube lane for some shots in every run (no cookies / proxies by
+  design), so free archives carry most shots; WEAK counts stay high on thin-footage topics.
