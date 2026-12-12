@@ -295,3 +295,6 @@ before every commit.
 - Upright phone videos in baked-in black bars (V0001 1:54): flagged by the screen check.
 - Modern stock on 1930s lines (V0002 block walls, a gutter): Rona's archive mode never turned on because the scripts spell years
   in words - era() now reads them. `stable` = 74d4e34. First video on it: watch it before promoting anything newer.
+- Second live install (2026-12-12): this Muse machine gives Puppeteer its own Chromium (`/opt/hatch/bin/hatch-chromium-sandbox`,
+  no network) that refuses a debugging port, so motion graphics setup failed ("use --remote-debugging-pipe"). The motion
+  renderer now launches Chrome with `pipe: true` (tested locally with Puppeteer's own Chrome too).

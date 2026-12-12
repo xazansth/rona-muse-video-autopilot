@@ -56,6 +56,9 @@ async function main() {
   const puppeteer = pmod.default || pmod;
   const browser = await puppeteer.launch({
     headless: true,
+    // pipe, not a debugging port: some Muse machines give Puppeteer their own Chromium (/opt/hatch/bin/hatch-chromium-sandbox,
+    // no network) that refuses --remote-debugging-port ("use --remote-debugging-pipe"); a pipe works with every Chrome
+    pipe: true,
     executablePath: process.env.CHROME_PATH || undefined,
     args: ["--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--font-render-hinting=none", "--allow-file-access-from-files"],
   });
