@@ -298,3 +298,13 @@ before every commit.
 - Second live install (2026-12-12): this Muse machine gives Puppeteer its own Chromium (`/opt/hatch/bin/hatch-chromium-sandbox`,
   no network) that refuses a debugging port, so motion graphics setup failed ("use --remote-debugging-pipe"). The motion
   renderer now launches Chrome with `pipe: true` (tested locally with Puppeteer's own Chrome too).
+
+### Second account's test video (V0001 Tutankhamun, 2:09, watched 2026-12-12)
+- Clean otherwise: real Carter / Carnarvon / Gerigar photos, no AI shots, no docu cartoons, Dispatch not used. Muse flagged
+  CHECK BEFORE UPLOAD (12 of 24 shots weak); the weak lines became text cards (8 s "ROBBED TWICE THEN FORGOTTEN",
+  "NO CURSE INSCRIPTION").
+- A Burton stereo card (the same photo twice side by side) filled 0:38-0:44, and an upright museum photo with black bars baked
+  into the file sat boxed inside its card at 1:55: the screen step now repairs every downloaded photo in place first (bars
+  trimmed with gate._bar_box; a stereo card found by matching the photo with itself shifted 38-62% of its width keeps its left
+  copy - real Commons stereo cards 0.59-0.95, ordinary photos and panoramas at most 0.45).
+- Still open: long text cards when footage is thin; date cards hold ~5 s.

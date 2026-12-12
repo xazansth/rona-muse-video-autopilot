@@ -153,7 +153,8 @@ claim the video; CREDITS.md lists them first and the row's Notes says how many.
   worker chooses; a picked photo turns the shot into a photo shot (Rona pans it). V0005 (the Wright brothers, 1896-1905) left
   56 of 92 shots weak: films of the time are few, its photos are many (254 in the test pool). The Library of Congress is
   behind a bot check and is never used. `RONA_NO_COMMONS_POOL=1` turns the pool off.
-- **Screen** (`scripts/screen_check.py`, `rona_engine.py screen`): before hardmiss, 3 frames of every clip and photo (not the
+- **Screen** (`scripts/screen_check.py`, `rona_engine.py screen`): first repairs every downloaded photo in place (black
+  bars baked into the file trimmed, a stereo card cut to its left copy: `repaired`). Then, before hardmiss, 3 frames of every clip and photo (not the
   channel's own cards and graphics, not the people step's portraits) against what must never be in the video, whatever the
   line: a suicide / crisis-hotline sign, an old film's title card or a page of text (allowed when the line is about a document,
   a newspaper, a sign or a letter), gore, a gun pointed at the camera, a logo. From V0005: someone else's presenter in a clip (a

@@ -19,6 +19,8 @@ What it looks for, on 3 frames of every clip and photo (SigLIP, the picture chec
     Rona's own bar finder (gate._bar_box), no model; 4:3 archive film (75% of the width) stays
   - a video made by AI, by its credit line (title / channel: live install V0001 had an AI-drawn Howard Carter from "Redrawn AI")
 Shots the channel made (cards, graphics, templates) and the people step's portraits are not looked at.
+Before that, every downloaded photo is repaired in place (review/screen.json "repaired"): black bars baked into the file are
+trimmed off, and a stereo card (the same photo twice side by side, common among 1900-1930 views on Commons) keeps its left copy.
 """
 import argparse
 import json
@@ -78,6 +80,70 @@ def pillarbox(ims):
     return n >= min(2, len(ims))
 
 
+STEREO = 0.55                  # band-pass match of a still with itself shifted by 38-62% of its width: Commons stereo cards
+#                                scored 0.59-0.95 (second live install V0001 at 0:38: a Burton stereo view shown as two pictures),
+#                                ordinary photos, panoramas and 25 frames of that video at most 0.45
+
+
+def stereo_pair(im):
+    """the picture is a stereo card (the same photo twice, side by side): (score, the right copy's offset as a share of the width)
+    when it is, else None"""
+    import numpy as np
+    from PIL import Image, ImageFilter
+    w = 192
+    s = im.convert("L").resize((w, max(8, round(w * im.height / im.width))), Image.BILINEAR)
+    if s.height < 24:
+        return None
+    g = np.asarray(s, dtype=np.float32) - np.asarray(s.filter(ImageFilter.GaussianBlur(10)), dtype=np.float32)
+    g = (g[:-1, :-1] + g[1:, :-1] + g[:-1, 1:] + g[1:, 1:]) / 4
+    H, W = g.shape
+    y0, y1 = int(0.1 * H), H - int(0.1 * H)
+    lo, hi = int(0.38 * W), int(0.62 * W)
+    best = (0.0, 0)
+    for p in range(lo - 2, hi + 3):
+        for dy in (-2, 0, 2):
+            A = g[y0:y1, 3:W - p - 3]
+            B = g[y0 + dy:y1 + dy, p + 3:W - 3]
+            A, B = A - A.mean(), B - B.mean()
+            c = float((A * B).sum() / (np.sqrt((A * A).sum() * (B * B).sum()) + 1e-6))
+            if c > best[0]:
+                best = (c, p)
+    if best[0] < STEREO or not lo <= best[1] <= hi:     # (a peak at the edge of the search: a repeating pattern, a card's back)
+        return None
+    return best[0], best[1] / W
+
+
+def repair_still(f):
+    """a downloaded photo fixed in place before anything looks at it: black bars baked into the file trimmed off (second live
+    install V0001 at 1:55: an upright museum photo boxed in black inside its card), a stereo card cut to its left copy.
+    -> a note for the log, or None (nothing changed)"""
+    import numpy as np
+    from PIL import Image
+    from studio import gate
+    try:
+        im = Image.open(f)
+        im.load()
+    except Exception:                                    # noqa: BLE001 - an unreadable file is the frames step's to report
+        return None
+    notes = []
+    box = gate._bar_box(np.asarray(im.convert("L"), dtype=np.float32))
+    if box:
+        x0, x1, y0, y1 = box
+        im = im.crop((x0, y0, x1, y1))
+        notes.append(f"black bars trimmed ({x1 - x0}x{y1 - y0} left)")
+    st = stereo_pair(im)
+    if st:
+        im = im.crop((0, 0, max(1, round(st[1] * im.width)), im.height))
+        notes.append(f"a stereo card ({st[0]:.2f}): kept its left copy")
+    if not notes:
+        return None
+    fmt = (Image.open(f).format or "").upper()
+    if fmt in ("JPEG", "MPO") and im.mode not in ("RGB", "L"):
+        im = im.convert("RGB")
+    im.save(f, format=fmt if fmt in ("JPEG", "PNG", "WEBP") else "PNG", **({"quality": 95} if fmt == "JPEG" else {}))
+    return ", ".join(notes)
+
+
 def _model():
     from studio import gate
     M = gate._load()
@@ -121,10 +187,16 @@ def main(a):
     from studio.fetch import DOCU_CH, made_by_ai                  # (its credit line: title + channel, whichever lane brought it)
     keep = person_shots(proj)
     M = _model()
-    flagged, looked = {}, 0
+    flagged, looked, repaired = {}, 0, {}
     for s in plan.get("shots") or []:
         sid = str(s["id"])
         e = reg.get(sid) if isinstance(reg, dict) else None
+        if isinstance(e, dict) and e.get("kind") == "image" and e.get("file") and s.get("kind") != "card" \
+                and not s.get("template") and (proj / e["file"]).exists():
+            fixed = repair_still(proj / e["file"])        # (the people step's portraits too: a boxed or doubled one is no better)
+            if fixed:
+                log(f"[screen] shot {sid}: {fixed}")
+                repaired[sid] = fixed
         if sid in keep or s.get("kind") == "card" or s.get("template") or not isinstance(e, dict) or not e.get("file"):
             continue
         if e.get("kind") not in ("video", "image"):
@@ -151,9 +223,9 @@ def main(a):
             log(f"[screen] shot {sid}: {NEG.get(w[0], WHY.get(w[0], w[0]))} ({w[1]:.2f}) in '{flagged[sid]['title'][:50]}'")
     out = proj / "review" / "screen.json"
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps({"flagged": flagged, "looked": looked}, indent=1), encoding="utf-8")
-    log(f"[screen] {looked} shot(s) looked at, {len(flagged)} flagged")
-    res = {"slug": a.slug, "looked": looked, "flagged": {k: v["what"] for k, v in flagged.items()}}
+    out.write_text(json.dumps({"flagged": flagged, "looked": looked, "repaired": repaired}, indent=1), encoding="utf-8")
+    log(f"[screen] {looked} shot(s) looked at, {len(flagged)} flagged, {len(repaired)} photo(s) repaired")
+    res = {"slug": a.slug, "looked": looked, "flagged": {k: v["what"] for k, v in flagged.items()}, "repaired": repaired}
     if a.hardmiss:
         from studio import review
         try:
