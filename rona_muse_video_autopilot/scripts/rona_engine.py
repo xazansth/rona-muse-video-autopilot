@@ -949,10 +949,10 @@ def tools_check(a):
         yt = got.get("search") == "bot-check" or (got.get("thumbnail") == 200 and (isinstance(got.get("download"), int)
                                                                             or got.get("download") == "bot-check"))
         if yt and all(got.get(k) == 200 for k in src):           # a bot check still means YouTube answered (no card waiting)
-            return {"ok": True, "tries": tries, **got}
+            return {"tries": tries, **got}           # main_wrap adds "ok" (found live: a second "ok" was a TypeError)
         if time.time() + 20 > end:
-            return {"ok": False, "tries": tries, **got, "error": (why[0] if why else "no download")[:300],
-                    "tell_user": "a YouTube card may still be waiting: choose Always allow this site, then run tools-check again"}
+            raise StepError("tools-check", f"{(why[0] if why else 'no download')[:300]} | {json.dumps(got)} | a card may still be "
+                            "waiting: choose Always allow this site, then run tools-check again")
         log(f"tools-check: try {tries} not through yet ({(why[0] if why else got)!s:.120}) - a card may be waiting")
         time.sleep(15)
 
