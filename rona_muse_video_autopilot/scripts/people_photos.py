@@ -241,7 +241,10 @@ def shot_at(shots, t):
 
 
 def usable(s):
-    return not (s.get("kind") == "card" or s.get("card") or s.get("template") or s.get("layout") or s.get("url"))
+    """a shot that shows a picture of its own. A "layout" shot does (an inset = the picture framed over a backdrop, a fine way to
+    show a portrait): found in the live install, Dispatch gives many shots a layout, and Howard Carter was skipped because every
+    shot within 6 s of his name counted as a card"""
+    return not (s.get("kind") == "card" or s.get("card") or s.get("template") or s.get("url"))
 
 
 def role_of(desc):
