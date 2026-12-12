@@ -30,7 +30,9 @@ NEG = {
     "hotline": "a sign about suicide prevention or a crisis hotline",
     "intertitle": "a title card of an old silent film with only words",
     "text": "a page of text",
-    "gore": "a gruesome injury or a dead body",
+    "gore": "a gruesome bloody injury",
+    "corpse": "a dead body",          # split from gore after the live install: a Tutankhamun documentary moment (a mummy) read as
+    #                                   a dead body at 0.90 - allowed when the line is about a burial, a mummy, a tomb or remains
     "gun": "a gun pointed at the camera",
     "logo": "a company logo",
     "presenter": "a person talking to the camera in a modern room",      # someone else's video: a talk, a vlog, a tour guide
@@ -51,6 +53,8 @@ FLAG = 0.6                     # softmax share of one bad label among all labels
                                # intertitle 0.97, ordinary bridge / film / street frames <= 0.13)
 TEXT_OK = re.compile(r"\b(document|newspaper|headline|letter|telegram|patent|sign|poster|notebook|diary|page|book|"
                      r"article|map|plaque|ticket|certificate|record|title)\b", re.I)
+BURIAL_OK = re.compile(r"\b(mumm(y|ies|ified)|tomb|burial|buried|grave|coffin|sarcophag\w*|remains|skeleton|bones?|"
+                       r"pharaoh|embalm\w*|funeral|corpse|body|bodies|archaeolog\w*|excavat\w*)\b", re.I)
 FRACS = (0.15, 0.5, 0.85)
 
 
@@ -62,7 +66,7 @@ def _model():
     return M
 
 
-def judge(M, ims, text_ok, video=True):
+def judge(M, ims, text_ok, video=True, burial_ok=False):
     import torch
     labels = list(NEG.values()) + OK
     inp = M["p"](text=["a photo of " + x for x in labels], padding="max_length", return_tensors="pt")
@@ -75,7 +79,8 @@ def judge(M, ims, text_ok, video=True):
     worst = None
     for i, row in enumerate(p):
         for k, key in enumerate(keys):
-            if (text_ok and key in ("intertitle", "text")) or (key in VIDEO_ONLY and not video):
+            if (text_ok and key in ("intertitle", "text")) or (key in VIDEO_ONLY and not video) or \
+                    (burial_ok and key == "corpse"):
                 continue
             v = float(row[k])
             if v >= LIMIT.get(key, FLAG) and (worst is None or v > worst[1]):
@@ -115,7 +120,7 @@ def main(a):
             continue
         looked += 1
         said = " ".join(str(x) for x in [s.get("must_show"), *(s.get("queries") or [])] if x)
-        w = judge(M, ims, bool(TEXT_OK.search(said)), e.get("kind") == "video")
+        w = judge(M, ims, bool(TEXT_OK.search(said)), e.get("kind") == "video", bool(BURIAL_OK.search(said)))
         if w:
             flagged[sid] = {"what": w[0], "p": round(w[1], 2), "frame": FRACS[w[2]] if len(ims) > 1 else 0,
                             "file": e["file"], "title": str(e.get("title", ""))[:80]}
