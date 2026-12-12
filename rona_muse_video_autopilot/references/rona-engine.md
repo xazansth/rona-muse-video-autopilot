@@ -158,7 +158,11 @@ claim the video; CREDITS.md lists them first and the row's Notes says how many.
   line: a suicide / crisis-hotline sign, an old film's title card or a page of text (allowed when the line is about a document,
   a newspaper, a sign or a letter), gore, a gun pointed at the camera, a logo. From V0005: someone else's presenter in a clip (a
   person talking to the camera, a talk to an audience; flag at 0.12, photos exempt) and a badly damaged film (black blotches;
-  flag at 0.4) - V0005's re-enactor talk scored 0.15-0.21 and its decayed film 0.50-0.60, ordinary frames 0.00-0.02. SigLIP zero-shot against ordinary pictures
+  flag at 0.4) - V0005's re-enactor talk scored 0.15-0.21 and its decayed film 0.50-0.60, ordinary frames 0.00-0.02. From the
+  live install: video game footage (flag at 0.85), a dead body allowed on tomb / burial / mummy lines, and three checks with no
+  model: a clip whose credit line (title / channel) says it was made by AI, a clip from a channel with "docu" in its name
+  (another channel's documentary), and an upright phone video inside black side bars (the picture under 60% of the width in 2
+  of the 3 frames; 4:3 archive film stays). SigLIP zero-shot against ordinary pictures
   (tested: V0004's hotline sign 1.00, an intertitle 0.95, ordinary frames under 0.13; flag at 0.6). `--hardmiss` adds the
   flagged shots to hardmiss's ids; `--drop` after the cards takes the clip off a shot still flagged, and Rona's build holds
   the picture next to it.

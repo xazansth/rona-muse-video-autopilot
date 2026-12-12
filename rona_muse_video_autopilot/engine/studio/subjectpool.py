@@ -1614,10 +1614,52 @@ def names_subject(subject, title, lead=""):
     return not (sn and tn and not sn & tn)
 
 
+_ONE = ("one", "two", "three", "four", "five", "six", "seven", "eight", "nine")
+_TEEN = ("ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen")
+_TENS = ("twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety")
+_SPELT = re.compile(r"\b(fifteen|sixteen|seventeen|eighteen|nineteen|twenty)[\s-]+(hundred|oh[\s-]+(?:" + "|".join(_ONE) + r")|"
+                    + "|".join(_TEEN) + r"|(?:" + "|".join(_TENS) + r")(?:[\s-]+(?:" + "|".join(_ONE) + r"))?)\b"
+                    r"|\btwo thousand(?:[\s-]+and)?(?:[\s-]+(" + "|".join(_TEEN + _ONE) + r"|(?:" + "|".join(_TENS)
+                    + r")(?:[\s-]+(?:" + "|".join(_ONE) + r"))?))?\b", re.I)
+
+
+def _small(t):
+    """"thirty-two" / "oh five" / "twelve" / "hundred" -> its number (0-99)"""
+    t = t.lower().replace("-", " ").split()
+    if t[0] == "hundred":
+        return 0
+    if t[0] == "oh":
+        t = t[1:]
+    if t[0] in _TEEN:
+        return 10 + _TEEN.index(t[0])
+    n = 0
+    for w in t:
+        n += (_TENS.index(w) + 2) * 10 if w in _TENS else _ONE.index(w) + 1 if w in _ONE else 0
+    return n
+
+
+def _spelt_years(text):
+    """years said in words, as the scripts are written for the voice: "nineteen thirty-two" -> 1932, "two thousand and five" ->
+    2005 (Muse autopilot live install: every year of both test videos was spelled out, so era() found none and planned an
+    archive video as modern - garden block walls and a house gutter on 1932 lines)"""
+    out = []
+    for m in _SPELT.finditer(text):
+        if m.group(1):
+            out.append((_TEEN.index(m.group(1).lower()) + 10 if m.group(1).lower() != "twenty" else 20) * 100 + _small(m.group(2)))
+        else:
+            out.append(2000 + (_small(m.group(3)) if m.group(3) else 0))
+    return [y for y in out if 1500 <= y <= 2039]
+
+
+def _all_years(words):
+    """every year the voice-over says (1500-2039), digits or words, in order"""
+    text = " ".join(str(w.get("w", "") if isinstance(w, dict) else w) for w in words)
+    return [int(m) for m in re.findall(r"\b(1[5-9]\d\d|20[0-3]\d)\b", text)] + _spelt_years(text)
+
+
 def years(words):
-    """the years (1500-2039) the voice-over says, in order, each once"""
-    ys = [m for w in words for m in re.findall(r"\b(1[5-9]\d\d|20[0-3]\d)\b", str(w.get("w", "") if isinstance(w, dict) else w))]
-    return list(dict.fromkeys(int(y) for y in ys))
+    """the years (1500-2039) the voice-over says, each once (digits first, then the spelled-out ones)"""
+    return list(dict.fromkeys(_all_years(words)))
 
 
 def era(words, plan=None):
@@ -1627,8 +1669,7 @@ def era(words, plan=None):
     false decides when set (Claude or the member)."""
     if plan and isinstance(plan.get("archive"), bool):
         return "archive" if plan["archive"] else "modern"
-    ys = [int(m) for w in words for m in re.findall(r"\b(1[5-9]\d\d|20[0-3]\d)\b",
-                                                   str(w.get("w", "") if isinstance(w, dict) else w))]
+    ys = _all_years(words)
     return "archive" if ys and sum(y < ARCHIVE_YEAR for y in ys) >= ARCHIVE_SHARE * len(ys) else "modern"
 
 

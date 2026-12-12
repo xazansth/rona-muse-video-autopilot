@@ -678,7 +678,6 @@ def mode_own(a):
                            "path": str(f.resolve()), "start": 0, "dur": 0, "source": "own", "license": "own / licensed",
                            "author": "", "page": ""})
             continue
-        import subprocess
         err = subprocess.run(["ffmpeg", "-v", "info", "-i", str(f), "-an", "-vf", "scale=320:-2,select='gt(scene,0.3)',showinfo",
                               "-f", "null", "-"], capture_output=True, text=True, encoding="utf-8", errors="replace").stderr or ""
         cuts = [0.0] + [float(x) for x in re.findall(r"pts_time:([\d.]+)", err)] + [info["duration"]]

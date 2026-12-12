@@ -1987,7 +1987,8 @@ def anchor_archive(shots, words):
     years the voice-over says most) -> how many changed. Test 10 (B-29 -> Sputnik, 1937-1957): a plan made before the archive
     check ("damaged bomber flying", "soldiers captured", "plane crash in woods") found Ukraine-war prisoners, firefighting planes
     and a hiker - 176 of 190 shots missed. A query that names a year / war / the era already stays as it is."""
-    ys = [int(m) for w in words or [] for m in re.findall(r"\b(1[5-9]\d\d)\b", str(w.get("w", "") if isinstance(w, dict) else w))]
+    from studio import subjectpool as _sp
+    ys = [y for y in _sp._all_years(words or []) if y < 2000]   # (spelled-out years too: "nineteen thirty-two")
     if not ys:
         return 0
     from collections import Counter

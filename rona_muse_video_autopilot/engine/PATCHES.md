@@ -24,3 +24,7 @@ Studio itself; send it upstream, then drop it here when a new Rona commit is ven
 - `studio/fetch.py` `yt_candidates`: a hit whose title, channel or uploader says it was made by AI (`AI_MADE`, `made_by_ai`)
   is refused, and on CC search a channel with "docu" in its name. Found in V0001: three shots of an AI-drawn Howard Carter
   from the channel "Redrawn AI" (the title said nothing), and in V0002 a cartoon from another documentary channel ("HGDocu").
+- `studio/subjectpool.py` `years` / `era` (new `_all_years`, `_spelt_years`) and `plan_gemini.py` `anchor_archive`: years said
+  in words count ("nineteen thirty-two" -> 1932, "two thousand and five" -> 2005). The voice-over scripts spell every year for
+  the voice, so `era()` found no years and planned both live-install videos (1917-1923, 1932-1935) as modern topics: no
+  archive mode, so garden block walls, a house gutter and a sandstone close-up filled 1932 lines.
