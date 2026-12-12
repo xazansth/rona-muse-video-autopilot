@@ -28,3 +28,9 @@ Studio itself; send it upstream, then drop it here when a new Rona commit is ven
   in words count ("nineteen thirty-two" -> 1932, "two thousand and five" -> 2005). The voice-over scripts spell every year for
   the voice, so `era()` found no years and planned both live-install videos (1917-1923, 1932-1935) as modern topics: no
   archive mode, so garden block walls, a house gutter and a sandstone close-up filled 1932 lines.
+- `studio/hf_build.py` `_cap_word_cards` (called in `build()` right after the shot ends are set, in memory only): a plain
+  statement / stat card, or a typed-date template (`*_date`), on a line longer than plan `card_max` (4.7 s; 0 = off) stays
+  3.5 s (a date 3.0 s, counted from the date it lands on when it sits over footage); the rest of its line becomes a footage
+  shot with no footage (id 100000 + the card's id), which `_no_empty_cards` fills with the picture next to it - a date over
+  footage of its own keeps showing that footage. List cards keep their whole line (they build item by item). Found in the
+  second account's V0001: "ROBBED TWICE THEN FORGOTTEN" and "NO CURSE INSCRIPTION" 8 s each and the opening date 5 s.

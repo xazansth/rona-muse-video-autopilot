@@ -307,4 +307,5 @@ before every commit.
   into the file sat boxed inside its card at 1:55: the screen step now repairs every downloaded photo in place first (bars
   trimmed with gate._bar_box; a stereo card found by matching the photo with itself shifted 38-62% of its width keeps its left
   copy - real Commons stereo cards 0.59-0.95, ordinary photos and panoramas at most 0.45).
-- Still open: long text cards when footage is thin; date cards hold ~5 s.
+- Words-only cards now leave the screen after 3.5 s (a typed date after 3 s) and the picture next to them takes the rest of
+  the line (`hf_build._cap_word_cards`, in memory at build time; plan `card_max` 0 turns it off). Lists keep their line.

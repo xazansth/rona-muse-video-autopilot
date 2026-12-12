@@ -62,7 +62,9 @@ batches; one worker per batch judges every shot (does it show exactly what is sa
 watermarks, slides, renders...) and writes `review/b<N>.result.json`; `merge` collects the misses with the reviewers'
 searches; `redo` fetches only those shots (a shot keeps its clip when nothing better comes); a 2nd and last look checks
 the changed shots; `hardmiss` + one card-picker worker + `cards` place what is still wrong (the video's own films first,
-then a device of the style, a text card last).
+then a device of the style, a text card last). At build time a words-only card (a statement / stat card, a typed date) on a
+long line stays 3.5 s (a date 3 s) and the picture next to it takes the rest (`hf_build._cap_word_cards`; plan `card_max`,
+default 4.7 s, 0 = off); list cards keep their whole line.
 
 ## Asset pack
 Public release `assets-v1` of this repo (~285 MB): fonts, sfx (CC0 / Kenney), fx (light leaks, film burns, money rain),

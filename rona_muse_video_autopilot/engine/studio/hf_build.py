@@ -1533,6 +1533,7 @@ def build(slug):
     for a, b in zip(shots, shots[1:]):
         a["end"] = b["start"]
     shots[-1]["end"] = total
+    _cap_word_cards(shots, plan, reg, wd["words"])        # (Muse autopilot: an 8 s card of words on a long line - in memory only)
 
     os.makedirs(os.path.join(hf, "media"), exist_ok=True)
     os.makedirs(os.path.join(hf, "audio"), exist_ok=True)
@@ -2561,6 +2562,72 @@ window.__timelines["main"] = tl;
 # its card words came back "" - and since the card is made from the no-footage state at every build, deleting it from plan.json did
 # not stick. A card with nothing to read is never drawn now (_no_empty_cards).
 _FETCH_WHAT = "footage fetch (studio.fetch)"           # (studio.fetch's project-lock holder name - studio.review FETCH_WHAT)
+
+
+# Muse autopilot, second account's V0001 (2026-12-12): words-only cards held a whole long line - "ROBBED TWICE THEN FORGOTTEN" and
+# "NO CURSE INSCRIPTION" 8 s each, the opening typed date 5 s - about 25 s of a 129 s video with nothing to look at. A plain
+# statement / stat card or a typed-date template card now stays CARD_KEEP s (a date DATE_KEEP s: its letters have typed by then);
+# the rest of its line becomes a footage shot with no footage, so _no_empty_cards holds the picture next to it (the shot after's
+# picture comes in early, or the shot before's runs on; between two cards the card simply runs on as before). A list card builds
+# item by item over its line and keeps its whole line. In memory only, like _no_empty_cards: plan.json is never changed.
+# plan "card_max": the longest such a card may be before it is cut (0 = never cut).
+CARD_KEEP, DATE_KEEP, CARD_MAX = 3.5, 3.0, 4.7
+CUT_ID = 100000                                        # (the in-memory shot after a cut card: its id = CUT_ID + the card's id)
+
+
+def _cap_word_cards(shots, plan, reg=None, words=None):
+    """cut the words-only cards longer than plan "card_max" (CARD_MAX) s down to CARD_KEEP / DATE_KEEP s, the rest of each line
+    a footage shot with no footage (above). A typed date drawn over a footage shot of its own: the rest of the line shows that
+    shot's own picture (reg gets the same entry under the new id - in memory). -> the ids cut"""
+    try:
+        cmax = float(plan.get("card_max", CARD_MAX))
+    except (TypeError, ValueError):
+        cmax = CARD_MAX
+    if cmax <= 0:
+        return []
+    cut, k = [], 0
+    while k < len(shots):
+        s = shots[k]
+        k += 1
+        if not isinstance(s.get("id"), int) or s["id"] >= CUT_ID:
+            continue
+        t = s.get("template")
+        typ = str(t.get("type") or "") if isinstance(t, dict) else ""
+        own = (reg or {}).get(str(s["id"])) if isinstance(reg, dict) else None
+        own = own if isinstance(own, dict) and own.get("file") else None
+        if s.get("kind") != "card" and not (own and typ.endswith("_date")):
+            continue
+        c = s.get("card") if isinstance(s.get("card"), dict) else {}
+        if typ:
+            if not typ.endswith("_date"):              # (a template card that is a picture: a page, a map, a document camera)
+                continue
+            keep = DATE_KEEP
+            if own and s.get("kind") != "card" and words:   # (over footage it lands on the date it shows: its time counts from there)
+                try:
+                    w_ = TS.word_at(s, words, lands=plan.get("lands"))
+                except Exception:                     # noqa: BLE001 - never stops a build: from the shot's start
+                    w_ = None
+                if w_:
+                    keep = max(DATE_KEEP, float(w_[0]) - float(s["start"]) + DATE_KEEP)
+        else:
+            if str(c.get("type") or "statement") not in ("statement", "stat") or card_empty(c):
+                continue
+            keep = CARD_KEEP
+        a, b = float(s["start"]), float(s["end"])
+        if b - a <= max(cmax, keep + 1.2):
+            continue
+        rest = {"id": CUT_ID + s["id"], "start": round(a + keep, 3), "end": b, "kind": "video", "_cut_of": s["id"]}
+        if own and s.get("kind") != "card":            # (its own picture carries on, framed as it was)
+            rest["kind"] = s.get("kind") or ("image" if own.get("kind") == "image" else "video")
+            rest.update({key: s[key] for key in _CARRY if key in s})
+            reg[str(rest["id"])] = dict(own)
+        s["end"] = rest["start"]
+        shots.insert(k, rest)
+        k += 1
+        cut.append(s["id"])
+        print(f"[build] shot {s['id']}: a card of words on a {b - a:.1f} s line - on screen {keep:.1f} s, then "
+              + ("its own picture" if str(rest["id"]) in (reg or {}) else "the picture next to it"))
+    return cut
 
 
 def card_empty(c):
