@@ -77,7 +77,7 @@ CHROME = ("#F7F9FC", "#CDD3DC", "#8C94A2", "#ECEFF4", "#6F7785", "#BCC3CE")    #
 WALL_CHROME = ("#DDE2E9", "#6C7482")                                           # the accent word's walls
 
 # ---- THE SWITCH: ON since the rebuild (2026-11-26; OFF from 2026-11-23) - False switches it off everywhere at call time (OFF_WHY)
-ENDSCREEN_ON = True
+ENDSCREEN_ON = False   # (Muse autopilot, 2026-12-14: the user's call - one end screen on many channels is a template)
 OFF_WHY = ("the end screen is switched off (studio/gtaui/endscreen.py ENDSCREEN_ON = False) - the shot keeps its own "
            "footage")
 

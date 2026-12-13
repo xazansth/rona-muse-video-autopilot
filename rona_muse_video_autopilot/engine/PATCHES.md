@@ -36,7 +36,8 @@ Studio itself; send it upstream, then drop it here when a new Rona commit is ven
   second account's V0001: "ROBBED TWICE THEN FORGOTTEN" and "NO CURSE INSCRIPTION" 8 s each and the opening date 5 s.
 - `studio/sounddesign.py` `_pick_music` (2026-12-14): skips the last 5 beds (`library/music_web/recent.json`, `_used_bed`),
   draws among the close matches, keeps horror / creepy pieces off moods that do not ask for them (`_horror`, `_no_horror`).
-- `studio/gtaui/endscreen.py` `_vary_line` / `EN_LINES` (2026-12-14): an English video's "WATCH THIS NEXT" becomes one of 8
+- `studio/gtaui/endscreen.py` `ENDSCREEN_ON = False` (2026-12-14, the user's call: no end screen on any video - a template
+  across channels). Also `_vary_line` / `EN_LINES` (2026-12-14): an English video's "WATCH THIS NEXT" becomes one of 8
   lines, seeded by the outro clip and start (the same at every rebuild).
 - `studio/fetch.py` `BRANDED` / `branded()` (2026-12-14): bodycam, police activity, dashcam, visualizer, lyrics, reaction,
   meme, prank hits are left out of the YouTube candidates.

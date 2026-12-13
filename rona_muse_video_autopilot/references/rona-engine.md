@@ -192,7 +192,7 @@ claim the video; CREDITS.md lists them first and the row's Notes says how many.
   that follows the sentence). Captions are on screen whenever someone speaks; that is the design.
 - **Music**: a bed used in the last 5 videos is passed over (`library/music_web/recent.json`), the pick is random among the
   close matches, and a horror / creepy piece only beds a mood that asks for one (engine patch, `sounddesign._pick_music`).
-- **End screen**: the English call to action is one of 8 lines per video (`gtaui/endscreen.EN_LINES`), the same at every
-  rebuild of that video.
+- **End screen: none.** Switched off (`gtaui/endscreen.ENDSCREEN_ON = False`, the user's call): the same end screen on many
+  channels made with this skill is a template. The last shot keeps its own footage; scripts end on a payoff, no call to action.
 - **Branded clips**: a hit whose title or channel says bodycam, police activity, dashcam, visualizer, lyrics, reaction,
   meme or prank is refused at search (`fetch.branded`) and flagged by `screen_check.py` (`branded`).
