@@ -62,7 +62,8 @@ BURIAL_OK = re.compile(r"\b(mumm(y|ies|ified)|tomb|burial|buried|grave|coffin|sa
                        r"pharaoh|embalm\w*|funeral|corpse|body|bodies|archaeolog\w*|excavat\w*)\b", re.I)
 FRACS = (0.15, 0.5, 0.85)
 WHY = {"pillarbox": "an upright phone video inside black bars", "ai_made": "a video made by AI (its title / channel says so)",
-       "docu": "a clip of another channel's documentary (its channel name)"}
+       "docu": "a clip of another channel's documentary (its channel name)",
+       "branded": "someone else's branded or edited video (bodycam, visualizer, reaction... - its title / channel)"}
 PILLAR_W = 0.6                 # a picture this narrow inside black side bars: an upright phone video (9:16 is 32% of 16:9, 4:3 is 75%)
 
 
@@ -184,7 +185,7 @@ def main(a):
     plan = json.loads((proj / "plan.json").read_text(encoding="utf-8"))
     reg = json.loads((proj / "sources.json").read_text(encoding="utf-8"))
     from people_photos import person_shots
-    from studio.fetch import DOCU_CH, made_by_ai                  # (its credit line: title + channel, whichever lane brought it)
+    from studio.fetch import DOCU_CH, branded, made_by_ai                  # (its credit line: title + channel, whichever lane brought it)
     keep = person_shots(proj)
     M = _model()
     flagged, looked, repaired = {}, 0, {}
@@ -214,6 +215,7 @@ def main(a):
         looked += 1
         said = " ".join(str(x) for x in [s.get("must_show"), *(s.get("queries") or [])] if x)
         w = ("ai_made", 1.0, 1) if made_by_ai(e) else \
+            ("branded", 1.0, 1) if e.get("kind") == "video" and branded(e) else \
             ("docu", 1.0, 1) if e.get("kind") == "video" and DOCU_CH.search(str(e.get("channel") or "")) else \
             ("pillarbox", 1.0, 1) if e.get("kind") == "video" and pillarbox(ims) else \
             judge(M, ims, bool(TEXT_OK.search(said)), e.get("kind") == "video", bool(BURIAL_OK.search(said)))

@@ -2,6 +2,9 @@
 
   python3 transcribe_local.py --job <dir> [--keep-script] [--model base]
       -> <job>/transcript.json {"words": [{"word", "start", "end"}]} and, unless --keep-script, <job>/script.txt
+  python3 transcribe_local.py --job <dir> --align
+      -> <job>/align.json only: the times of the words heard in an AI33 voice-over (rona_engine.py job lays the script's own
+         words on them - AI33's transcript cues drifted 4-9 s on a 21-minute voice-over)
 
 faster-whisper (CTranslate2, int8 on CPU) with word timestamps; the model comes from Hugging Face once (huggingface.co / hf.co,
 approved at Setup) into $WORK/tools/hf and is reused. About 1/8 of real time with "base" on Muse's CPU: a 10-minute voice-over
@@ -44,6 +47,10 @@ def main(a):
                 words.append({"word": t, "start": round(w.start, 3), "end": round(w.end, 3)})
     if len(words) < 20:
         raise StepError("transcribe", f"only {len(words)} words heard in voice.mp3", retry=False)
+    if a.align:                              # (an AI33 voice-over: only the heard words' times, for rona_engine.words_json)
+        (job / "align.json").write_text(json.dumps({"words": words, "language": info.language}, indent=1), encoding="utf-8")
+        log(f"[transcribe] align: {len(words)} words heard, {info.duration:.1f} s of audio")
+        return {"words": len(words), "duration": round(info.duration, 2), "timing": "align.json"}
     (job / "transcript.json").write_text(json.dumps({"words": words, "language": info.language}, indent=1), encoding="utf-8")
     keep = a.keep_script and (job / "script.txt").exists()
     if not keep:
@@ -58,6 +65,8 @@ def cli():
     ap.add_argument("--job", required=True)
     ap.add_argument("--keep-script", action="store_true", help="the row gave a script too: keep its words, take only the times")
     ap.add_argument("--model", default="base")
+    ap.add_argument("--align", action="store_true", help="only align.json: the heard words' times (script.txt, transcript.json "
+                                                        "untouched) - an AI33 voice-over's real timing")
     return main(ap.parse_args())
 
 

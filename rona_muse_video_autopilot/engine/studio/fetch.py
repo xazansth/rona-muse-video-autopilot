@@ -236,6 +236,15 @@ def _yt_search(query, limit=8, cc=True, own_login=None):
 AI_MADE = re.compile(r"\b(ai|a\.i\.)\b|\bai[- ]?(generated|art|animat\w*|video|film|made)|midjourney|\bsora\b|\bveo\s?\d|\bkling\b|"
                      r"runway\s?(ml|gen)|stable diffusion|\bredrawn\b|re-?imagined|brought to life", re.I)
 DOCU_CH = re.compile(r"docu", re.I)
+# (Muse autopilot V0002, 2026-12-14) someone else's branded or edited video: a "POLICE ACTIVITY" bodycam clip with its logo on an
+# elephant line, a whale clip under an audio visualizer's bars - the title / channel says what it is
+BRANDED = re.compile(r"\bbody\s?cam|police\s?activity|\bdash\s?cam\b|\bvisuali[sz]er\b|\baudio\s?spectrum\b|\blyrics?\b|"
+                     r"\bkaraoke\b|\breacts?\b|\breaction\b|\bmeme\b|\bprank\b", re.I)
+
+
+def branded(e):
+    """a search hit / an entry whose title, channel or uploader says it is someone else's branded or edited video (BRANDED)"""
+    return bool(BRANDED.search(" ".join(str(e.get(k) or "") for k in ("title", "channel", "uploader", "author"))))
 
 
 def made_by_ai(e):
@@ -264,7 +273,7 @@ def yt_candidates(query, min_dur, limit=8, cc=True, entries=None, max_dur=3600):
     out = [e for e in entries
            if e.get("id") and min_dur + 6 <= (e.get("duration") or 0) <= max_dur and "/shorts/" not in (e.get("url") or "")
            and not any(hit(b, (e.get("title") or "").lower()) for b in bad) and not (cc and vlog.search(e.get("title") or ""))
-           and not made_by_ai(e) and not (cc and DOCU_CH.search(str(e.get("channel") or e.get("uploader") or "")))]
+           and not made_by_ai(e) and not branded(e) and not (cc and DOCU_CH.search(str(e.get("channel") or e.get("uploader") or "")))]
     # the good words sort inside the search's first SEARCH_FIRST hits, then inside the rest (footage round 3, gap 16: ranks 9-16 come
     # after every old one). A tuple on purpose: a "try last" element (gap 10's broadcaster list, Rona's call) goes in front of it
     out.sort(key=lambda e: (rank[id(e)] >= SEARCH_FIRST, -sum(g in (e.get("title") or "").lower() for g in good)))

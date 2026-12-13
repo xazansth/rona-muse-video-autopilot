@@ -61,6 +61,18 @@ ARROW_DRAW = 0.44                 # the arrow paints on in this long, landing on
 WORDS = {"en": ("WATCH THIS NEXT", "SUBSCRIBE"), "fr": ("À VOIR ENSUITE", "S'ABONNER"),
          "es": ("MIRA ESTO A CONTINUACIÓN", "SUSCRIBIRSE"), "de": ("ALS NÄCHSTES ANSEHEN", "ABONNIEREN"),
          "pt": ("ASSISTA A SEGUIR", "INSCREVER-SE"), "nl": ("BEKIJK DIT HIERNA", "ABONNEREN"), "ar": ("شاهد التالي", "اشتراك")}
+EN_LINES = ("WATCH THIS NEXT", "KEEP WATCHING", "UP NEXT", "DON'T STOP HERE", "MORE LIKE THIS", "YOUR NEXT WATCH",
+            "THE STORY CONTINUES", "WATCH THIS ONE NEXT")   # the English call to action, one per video (_vary_line)
+
+
+def _vary_line(src, t0):
+    """an English call to action for this video from EN_LINES: the same one at every build of the same video (seeded by its outro
+    clip's name and start), another one on the next video"""
+    import hashlib
+    h = int(hashlib.sha1(f"{os.path.basename(str(src))}|{float(t0):.1f}".encode("utf-8")).hexdigest(), 16)
+    return EN_LINES[h % len(EN_LINES)]
+
+
 CHROME = ("#F7F9FC", "#CDD3DC", "#8C94A2", "#ECEFF4", "#6F7785", "#BCC3CE")    # the bezel's metal, top to bottom
 WALL_CHROME = ("#DDE2E9", "#6C7482")                                           # the accent word's walls
 
@@ -443,6 +455,8 @@ def _draw(ctx, t0, dur, src, line, accent_word, subscribe, video_word, sub_word)
     if lang == "en":                                           # project's words.json - "" = not English, one studio/vlang.py has no
         lang = VL.video_lang(K.project(ctx))                   # words for (the page says "en" then); no words.json: "en" (the demo)
     txt, sub, lang_notes = _lang_words(line, subscribe, lang)
+    if lang == "en" and _bare(_caps(txt)) == _bare(WORDS["en"][0]):   # (Muse autopilot, 2026-12-14: every video ended on the same
+        txt = _vary_line(src, t0)                                       #  "WATCH THIS NEXT" - the English line is drawn from EN_LINES)
     L = layout(txt, sub)
     for n_ in lang_notes + L["notes"]:                         # (English words on a video in another language, no words of its own
         print(f"[gtaui] gta_ui_endscreen at {t0:.2f} s: {n_}") #  in it, a line / pill word too long to fit: left out, said)

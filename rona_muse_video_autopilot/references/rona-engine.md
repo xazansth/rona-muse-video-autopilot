@@ -182,3 +182,17 @@ claim the video; CREDITS.md lists them first and the row's Notes says how many.
 - Thumbnails: `thumbnails` = `own+muse` -> Muse makes 2 pictures into `<dir>/thumb_ai/`, `thumbs make --ai-dir` adds them.
 - Settings: `engine` defaults to `rona`; `sfx_source` to `builtin`; the `ai33` music / `ai33_image` visuals / `own+ai33`
   values count as their Muse or free twins.
+
+## Scheduled V0002 fixes (2026-12-14)
+- **Caption and cut sync**: `rona_engine.py job` first runs `align_voice`: faster-whisper "base" listens to the AI33 voice
+  (`transcribe --align`, writes only `job/align.json`), and `words_json` matches the script's words to the heard words
+  (difflib, unmatched words spread between anchors). Used when 60% or more match; else the old SRT spread, logged. AI33's
+  cues alone put captions and cuts up to 4 s early in a 21-minute video; aligned, the error was 0.08 s at most in testing.
+- **Captions option**: with Rona's engine `captions` is on or off; `style` means on (Rona's subtitles: one line in a dark box
+  that follows the sentence). Captions are on screen whenever someone speaks; that is the design.
+- **Music**: a bed used in the last 5 videos is passed over (`library/music_web/recent.json`), the pick is random among the
+  close matches, and a horror / creepy piece only beds a mood that asks for one (engine patch, `sounddesign._pick_music`).
+- **End screen**: the English call to action is one of 8 lines per video (`gtaui/endscreen.EN_LINES`), the same at every
+  rebuild of that video.
+- **Branded clips**: a hit whose title or channel says bodycam, police activity, dashcam, visualizer, lyrics, reaction,
+  meme or prank is refused at search (`fetch.branded`) and flagged by `screen_check.py` (`branded`).

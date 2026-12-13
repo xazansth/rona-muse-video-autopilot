@@ -4044,6 +4044,40 @@ def _music_score(v, words, total=0):
     return s, s - (2 if ln and ln < total * 0.6 and total > 40 else 0)
 
 
+import random as random  # noqa: E402 - (the bed draw)
+RECENT_N = 5                                                       # beds remembered so the next videos get other pieces
+_HORROR = re.compile(r"horror|creepy|scary|eerie|haunt|spooky|terror|zombie", re.I)
+
+
+def _horror(v, mood):
+    """a horror piece (its feel / title / description) for a mood that does not ask for one"""
+    if _HORROR.search(mood or ""):
+        return False
+    return bool(_HORROR.search(" ".join(str((v or {}).get(k) or "") for k in ("feel", "title", "description"))))
+
+
+def _no_horror(avoid, mood):
+    """the topic's feels to avoid + the horror feels, unless the mood asks for them"""
+    if _HORROR.search(mood or ""):
+        return avoid
+    return f"{avoid}|horror|creepy|scary" if avoid else "horror|creepy|scary"
+
+
+def _recent_beds():
+    j = _j(os.path.join(MUSIC, "recent.json"), []) or []
+    return set(x for x in j[-RECENT_N:] if isinstance(x, str))
+
+
+def _used_bed(f):
+    """remember the bed picked (library/music_web/recent.json, the last 20) -> f"""
+    try:
+        j = [x for x in (_j(os.path.join(MUSIC, "recent.json"), []) or []) if isinstance(x, str)]
+        json.dump((j + [f])[-20:], open(os.path.join(MUSIC, "recent.json"), "w", encoding="utf-8"))
+    except Exception:                                              # noqa: BLE001 - never stops the sound step
+        pass
+    return f
+
+
 def _pick_music(mood, total, avoid=None, why=None):
     """the bed for a mood: the best piece in library/music_web whose feel / title matches a mood word and whose feel has none of
     `avoid` (a death / disaster: never grooving / bouncy / upbeat / bright); none on this PC: one Kevin MacLeod download of that mood
@@ -4052,19 +4086,34 @@ def _pick_music(mood, total, avoid=None, why=None):
     idx = _web_music()
     words = [w for w in re.findall(r"[a-z]+", mood.lower()) if len(w) > 2]
     why = why or f"mood '{mood}'"
-    left = {f: v for f, v in idx.items() if os.path.exists(os.path.join(MUSIC, f)) and not _avoided(v, avoid)}
+    # (Muse autopilot, 2026-12-14) every video got the same bed - the best local match always won, so "Welcome to HorrorLand"
+    # scored a Tutankhamun video and then an elephant-science video: a piece used by the last RECENT_N beds is passed over, the
+    # bed is drawn at random among the close matches, and a horror / creepy piece only beds a mood that asks for one
+    avoid = _no_horror(avoid, mood)
+    recent = _recent_beds()
+    left = {f: v for f, v in idx.items() if os.path.exists(os.path.join(MUSIC, f)) and not _avoided(v, avoid)
+            and not _horror(v, mood)}
     loc = sorted(((_music_score(v, words, total)[1], f) for f, v in left.items()), reverse=True)
-    if loc and loc[0][0] > 0:
-        f = loc[0][1]
+    fresh = [x for x in loc if x[0] > 0 and x[1] not in recent]
+    if fresh and fresh[0][0] >= (loc[0][0] if loc else 0) - 1:
+        f = random.choice([x[1] for x in fresh if x[0] >= fresh[0][0] - 1][:3])
         print(f"[sound] music: {f} ({idx[f].get('feel') or 'no feel listed'}) - {why}")
-        return f
-    try:                                                           # nothing fitting on this PC: one Kevin MacLeod download
-        got = music(mood, 1, avoid=avoid)
+        return _used_bed(f)
+    try:                                                           # nothing fresh fitting on this PC: Kevin MacLeod downloads
+        got = [g for g in music(mood, 4, avoid=avoid) if g not in recent and not _horror(_web_music().get(g), mood)]
         if got:
-            print(f"[sound] music: {got[0]} (downloaded: {(_web_music().get(got[0]) or {}).get('feel') or 'no feel listed'}) - {why}")
-            return got[0]
+            f = random.choice(got[:3])
+            print(f"[sound] music: {f} (downloaded: {(_web_music().get(f) or {}).get('feel') or 'no feel listed'}) - {why}")
+            return _used_bed(f)
     except Exception as ex:
         print(f"[sound] music download skipped: {str(ex)[:60]}")
+    if loc and loc[0][0] > 0:                                      # only recent ones fit: the one used longest ago, said
+        j = [x for x in (_j(os.path.join(MUSIC, "recent.json"), []) or []) if isinstance(x, str)]
+        last = lambda g: max((k for k, x in enumerate(j) if x == g), default=-1)
+        f = min((x[1] for x in loc if x[0] > 0), key=last)
+        print(f"[sound] music: {f} ({idx[f].get('feel') or 'no feel listed'}) - {why} (used in one of the last {RECENT_N} beds: "
+              f"no other piece fits)")
+        return _used_bed(f)
     n_off = len(idx) - len(left)
     print(f"[sound] music: NO bed - {why}: none of the {len(idx)} piece(s) in library/music_web fits"
           + (f" ({n_off} with a feel this topic never gets)" if n_off else "") + " and no download found one. Set one by hand "

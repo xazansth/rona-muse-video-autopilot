@@ -309,3 +309,16 @@ before every commit.
   copy - real Commons stereo cards 0.59-0.95, ordinary photos and panoramas at most 0.45).
 - Words-only cards now leave the screen after 3.5 s (a typed date after 3 s) and the picture next to them takes the rest of
   the line (`hf_build._cap_word_cards`, in memory at build time; plan `card_max` 0 turns it off). Lists keep their line.
+
+## Scheduled V0002 review (elephants, 21:01, 2026-12-14)
+Found in the user's review and our frame check, and fixed:
+- Captions and cuts up to 4 s ahead of the voice (AI33's cues spread linearly): whisper alignment of the script words.
+- The same horror music bed ("Welcome to HorrorLand") on two videos, one about elephants: no repeat of the last 5, random
+  among close matches, no horror pieces on calm topics.
+- The same "WATCH THIS NEXT" end screen every time: 8 English lines, one per video.
+- A "POLICE ACTIVITY" bodycam clip and a whale clip under visualizer bars: branded clips refused by title / channel.
+Still open:
+- Render took about 29 hours for 21 minutes on Muse's CPU (the 06:00 run was skipped). Shorter videos (10-12 min) or the
+  PC relay are the practical fixes for now.
+- The 2.1 GB upload failed twice with HTTP 500 before the 645 MB HEVC copy went through: upload the fitted copy first.
+- A garbage dump on a line about hearing, an officials' meeting for "scientists": picture-to-line fit is still the weakest step.

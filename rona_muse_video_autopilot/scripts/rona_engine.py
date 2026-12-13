@@ -504,10 +504,78 @@ def _script_words(job):
     return p.read_text(encoding="utf-8").split() if p.exists() else []
 
 
+def _norm_tok(w):
+    return re.sub(r"[^a-z0-9]", "", str(w).lower())
+
+
+def _heard(path):
+    """[(token, start, end)] of a word-timed transcript ({"words": [{word, start, end}]}) - [] when it has none"""
+    d = read_json(path, default={}) or {}
+    items = d.get("words") if isinstance(d, dict) else d
+    out = []
+    for it in items or []:
+        if not isinstance(it, dict):
+            continue
+        w = str(it.get("word") or it.get("text") or "").strip()
+        st = it.get("start")
+        if not w or st is None or len(w.split()) != 1:
+            continue
+        st = float(st)
+        out.append((w, st, float(it.get("end") or st)))
+    return out
+
+
+def align_words(toks, heard, duration):
+    """the script's own words timed by the words heard in the voice-over (local whisper: align.json): matching runs of words
+    (difflib, on normalised words) are the anchors, words between anchors spread evenly. -> (ws, share of script words matched)"""
+    import difflib
+    a = [_norm_tok(t) for t in toks]
+    b = [_norm_tok(h[0]) for h in heard]
+    sm = difflib.SequenceMatcher(None, a, b, autojunk=False)
+    st = [None] * len(toks)
+    en = [None] * len(toks)
+    hit = 0
+    for blk in sm.get_matching_blocks():
+        for k in range(blk.size):
+            i, j = blk.a + k, blk.b + k
+            if a[i]:
+                st[i], en[i] = heard[j][1], heard[j][2]
+                hit += 1
+    known = [i for i in range(len(toks)) if st[i] is not None]
+    if not known:
+        return [], 0.0
+    pts = [(-1, 0.0)] + [(i, st[i]) for i in known] + [(len(toks), float(duration))]
+    for (i0, t0), (i1, t1) in zip(pts, pts[1:]):      # the words between two anchors share the gap evenly
+        if i1 - i0 <= 1:
+            continue
+        g0 = en[i0] if 0 <= i0 < len(toks) and en[i0] is not None else t0
+        step = max(0.0, t1 - g0) / (i1 - i0)
+        for n, i in enumerate(range(i0 + 1, i1), start=1):
+            st[i] = g0 + step * (n - 1)
+            en[i] = g0 + step * n
+    ws, last = [], 0.0
+    for i, w in enumerate(toks):
+        s_ = max(float(st[i]), last)                 # (never backwards: a repeated word matched out of order)
+        e_ = max(float(en[i] if en[i] is not None else s_), s_)
+        ws.append({"w": w, "s": round(s_, 2), "e": round(e_, 2)})
+        last = s_
+    return ws, hit / max(1, sum(1 for x in a if x))
+
+
 def words_json(job, duration):
-    """Rona's words.json ({"duration", "audio", "words": [{"w", "s", "e"}]}) from what AI33 gave: word timings when the
-    transcript has them, else the script's words spread over the transcript's cues (Muse plan.py's anchors)"""
+    """Rona's words.json ({"duration", "audio", "words": [{"w", "s", "e"}]}): the script's own words on the times heard in the
+    voice-over (align.json / a word-timed transcript.json, aligned word by word) when at least ALIGN_MIN of them match; else
+    a transcript's word timings as they are; else the script's words spread over the transcript's cues (Muse plan.py's
+    anchors). 2026-12-14: AI33's cues for a 21-minute voice-over put captions and cuts 4-9 s ahead of the voice"""
     import plan as MP   # Muse's own transcript readers (transcript.srt / transcript.json)
+    toks0 = _script_words(job)
+    for src in ("align.json", "transcript.json"):
+        heard = _heard(job / src) if (job / src).exists() else []
+        if toks0 and len(heard) >= 20:
+            ws, share = align_words(toks0, heard, duration)
+            if ws and share >= ALIGN_MIN:
+                return ws, f"script words aligned to {src} ({share:.0%} matched)"
+            log(f"words: {src} matched only {share:.0%} of the script's words - not used for timing")
     tj = job / "transcript.json"
     if tj.exists():
         d = read_json(tj, default={}) or {}
@@ -541,6 +609,24 @@ def words_json(job, duration):
     return ws, f"script words over {src}"
 
 
+ALIGN_MIN = 0.6           # share of the script's words the heard words must match before their times are used
+
+
+def align_voice(job, work=None):
+    """align.json for a voice-over made from the script (AI33): the heard words' times with Muse's own CPU (faster-whisper
+    base, about 1/8 of real time). -> a note for the log; never raises (the old timing stays)"""
+    if (job / "align.json").exists() or not (job / "script.txt").exists():
+        return "align.json kept" if (job / "align.json").exists() else "no script.txt"
+    hj = read_json(job / "transcript.json", default=None) if (job / "transcript.json").exists() else None
+    if isinstance(hj, dict) and len(_heard(job / "transcript.json")) >= 20:
+        return "word-timed transcript.json"
+    try:
+        res = transcribe(argparse.Namespace(job=str(job), keep_script=True, model="base", align=True, work=work))
+        return f"aligned: {res.get('words')} words heard"
+    except Exception as e:                           # noqa: BLE001 - a help, never a stop
+        return f"align failed ({str(e)[:160]}) - the transcript's cues time the words"
+
+
 def duration_of(p):
     r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(p)],
                        capture_output=True, text=True)
@@ -566,6 +652,7 @@ def job(a):
     if (mjob / "script.txt").exists():
         shutil.copy2(mjob / "script.txt", pdir / "script.txt")
     dur = duration_of(voice)
+    log(f"words: {align_voice(mjob, getattr(a, 'work', None))}")
     ws, how = words_json(mjob, dur)
     write_json(pdir / "words.json", {"duration": round(dur, 2), "audio": str(pdir / "voice.mp3"), "words": ws})
     opts = {"accent": ACCENT, "captions": a.captions == "on", "auto_approve": True,
@@ -967,6 +1054,7 @@ def transcribe(a):
         _pip(lib, ["faster-whisper>=1.0"])
     args = [str(Path(__file__).resolve().parent / "transcribe_local.py"), "--job", str(Path(a.job).resolve()), "--model", a.model]
     args += ["--keep-script"] if a.keep_script else []
+    args += ["--align"] if getattr(a, "align", False) else []
     p = _engine_run(root, args, timeout=3600)
     try:
         res = json.loads((p.stdout.strip().splitlines() or ["{}"])[-1])
@@ -1052,6 +1140,7 @@ def cli():
     p = sub.add_parser("transcribe")
     p.add_argument("--job", required=True)
     p.add_argument("--keep-script", action="store_true")
+    p.add_argument("--align", action="store_true", help="only align.json (an AI33 voice-over's heard word times)")
     p.add_argument("--model", default="base")
     p = sub.add_parser("screen")
     p.add_argument("slug")
