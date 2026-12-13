@@ -208,3 +208,9 @@ claim the video; CREDITS.md lists them first and the row's Notes says how many.
   `env_of` sets HYPERFRAMES_NO_UPDATE_CHECK / NO_AUTO_INSTALL / SKIP_SKILLS and NODE_OPTIONS `--require
   scripts/rona_shim/hf_offline.cjs`, which answers those three hosts with an immediate 404 in-process (the same result a
   timed-out card gave, without the wait). Tested: frames identical to a render that fetched the fonts.
+- **No "HTTPS/TLS connection to www.youtube.com" cards from the footage step** (2026-12-14, about 20 timed out
+  during V0002): fetch's internet check (`_net_ok`, run after every failed or empty shot and every 30 s in an outage)
+  opened a bare socket to www.youtube.com:443. Muse lets programs out only through its HTTPS proxy, so it saw a direct TLS
+  connection and asked; the youtube.com website rule does not cover that card. With a proxy in the environment the check
+  now sends a HEAD request through it, like the downloads (a site that answers at all = online). rawpixel.com (photo files
+  that Openverse results point to) is in netcheck's list.

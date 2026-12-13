@@ -4556,13 +4556,27 @@ NET_RESTARTS = 12            # outages one fetch waits out
 
 
 def _net_ok(timeout=5.0):
-    """the internet answers: a name resolves and a connection opens to one of NET_HOSTS"""
+    """the internet answers: a name resolves and a connection opens to one of NET_HOSTS. (Muse autopilot, 2026-12-14) A machine
+    whose only way out is an HTTPS proxy in its environment (Muse: HTTPS_PROXY, every download goes through it) is asked through
+    that proxy, as the downloads are: the bare socket to www.youtube.com:443 skipped it, Muse saw a direct TLS connection and raised
+    an "HTTPS/TLS connection to www.youtube.com" approval card on every check - no website rule covers that card, so in a
+    scheduled run each one timed out. No proxy in the environment: the bare socket, as before."""
     import socket
+    import urllib.error
+    import urllib.request
+    envp = urllib.request.getproxies().get("https")
     for h in NET_HOSTS:
         try:
-            socket.create_connection((h, 443), timeout=timeout).close()
+            if envp and not urllib.request.proxy_bypass(h):
+                req = urllib.request.Request(f"https://{h}/", method="HEAD", headers={"User-Agent": "Mozilla/5.0"})
+                try:
+                    urllib.request.urlopen(req, timeout=timeout).close()
+                except urllib.error.HTTPError:           # the site answered (any status): the internet is up
+                    pass
+            else:
+                socket.create_connection((h, 443), timeout=timeout).close()
             return True
-        except OSError:
+        except (OSError, ValueError):                    # URLError / ssl / socket errors are OSError
             continue
     return False
 

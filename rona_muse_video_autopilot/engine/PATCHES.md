@@ -49,3 +49,6 @@ Studio itself; send it upstream, then drop it here when a new Rona commit is ven
   Not offered: templates that take other shots' pictures ("media:<id>": twin_panel, split_grid, versus, grid_board) -
   check_template drops those in automatic plans by design.
 - `studio/motion_discovery.py` `bar_chart` (2026-12-14): a space between number and a word unit ("33 KNOTS").
+- `studio/fetch.py` `_net_ok` (2026-12-14): with an HTTPS proxy in the environment (Muse), a HEAD request through it instead of
+  a bare socket to port 443 (the bare socket raised Muse's "HTTPS/TLS connection to www.youtube.com" approval card). No proxy
+  in the environment: the bare socket, as before.

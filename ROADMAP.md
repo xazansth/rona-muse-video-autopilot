@@ -324,5 +324,7 @@ Found in the user's review and our frame check, and fixed:
   9 more offered (each test-rendered); Documentary asks for a varied graphic every 20-40 s.
 - Approval cards during renders (fonts.googleapis.com, raw.githubusercontent.com, timed out in background work every
   part): HyperFrames' font lookup, skills check and self-update stopped in-process (hf_offline.cjs + env switches).
+- "HTTPS/TLS connection to www.youtube.com" cards (about 20 timed out in V0002's footage step): fetch's internet check
+  opened a bare socket past Muse's proxy; it now asks through the proxy. rawpixel.com (Openverse photo files) added to netcheck.
 Still open:
 - A garbage dump on a line about hearing, an officials' meeting for "scientists": picture-to-line fit is still the weakest step.

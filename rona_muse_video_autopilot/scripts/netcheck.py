@@ -39,6 +39,7 @@ SITES = [
     ("wikipedia.org", "https://en.wikipedia.org/w/api.php", "the people step: the person's article"),
     ("openverse.org", "https://api.openverse.org/v1/", "Openverse search"),
     ("staticflickr.com", "https://live.staticflickr.com/", "Flickr photo files (via Openverse)"),
+    ("rawpixel.com", "https://www.rawpixel.com/", "Rawpixel photo files (via Openverse)"),
     ("archive.org", "https://archive.org/advancedsearch.php", "Internet Archive search and films"),
     ("nasa.gov", "https://images-api.nasa.gov/search?q=moon&page_size=1", "NASA search"),
     ("nasa.gov", "https://images-assets.nasa.gov/", "NASA files"),
