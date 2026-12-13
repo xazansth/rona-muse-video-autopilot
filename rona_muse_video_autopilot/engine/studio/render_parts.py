@@ -223,6 +223,17 @@ def _workers(jobs):
     return max(2, min(8, (os.cpu_count() or 4) * 2 // 3 // max(jobs, 1), mem))
 
 
+def _enc_args():
+    """(Muse autopilot, 2026-12-14) RONA_RENDER_FPS (e.g. 24: a fifth fewer frames to capture on a slow CPU) and RONA_RENDER_CRF
+    (e.g. 21: a smaller file, the same look on YouTube) -> HyperFrames' --fps / --crf; unset or not a number: nothing (as before)"""
+    out = []
+    for key, flag, lo, hi in (("RONA_RENDER_FPS", "--fps", 12, 60), ("RONA_RENDER_CRF", "--crf", 10, 35)):
+        v = (os.environ.get(key) or "").strip()
+        if v.isdigit() and lo <= int(v) <= hi:
+            out += [flag, v]
+    return out
+
+
 def _part_pct(slug, k):
     """Last 'NN%' HyperFrames printed for a part (its render.log)."""
     try:
@@ -364,15 +375,16 @@ def _render(slug, k, workers=None, low=None, say=None):
             w = ["--workers", str(workers)] if workers else []
             kw = dict(low=low, say=say, cwd=hf, stdout=lg, stderr=subprocess.STDOUT, env=_render_env(tmp))
             gpu = _gpu_flag()
+            enc = _enc_args()
             rc = procprio.run([npx, "--prefix", ROOT, "hyperframes", "render", "-o", "../out/part.mp4", "-q", "standard", "--sdr", *w,
-                               *gpu], **kw)
+                               *enc, *gpu], **kw)
             if rc != 0 and gpu:                             # GPU encoder busy / old driver / stuck: same render on the CPU -
                 lg.flush()                                  # only when its log says so (gpu_failed) - and the card switched
                 with open(lg.name, encoding="utf-8", errors="replace") as f:    # OFF (card_off: overheat Ship A, 2026-11-12)
                     cpu = card_off(f.read())
                 if cpu:
-                    rc = procprio.run([npx, "--prefix", ROOT, "hyperframes", "render", "-o", "../out/part.mp4", "-q", "standard", "--sdr"],
-                                      **kw)
+                    rc = procprio.run([npx, "--prefix", ROOT, "hyperframes", "render", "-o", "../out/part.mp4", "-q", "standard", "--sdr",
+                                       *enc], **kw)
     finally:
         done.set()
         _FLOOR[(slug, k)] = tuple(floor)

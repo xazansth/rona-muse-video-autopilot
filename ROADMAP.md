@@ -317,8 +317,10 @@ Found in the user's review and our frame check, and fixed:
   among close matches, no horror pieces on calm topics.
 - The same "WATCH THIS NEXT" end screen every time: end screen switched off for every video (the user's call).
 - A "POLICE ACTIVITY" bodycam clip and a whale clip under visualizer bars: branded clips refused by title / channel.
+- Render time (14 parts 19.5 h + 2 doctor rounds 4 h): 24 fps, CRF 21, one doctor round on Muse. Expected about 25-30%
+  less render time; the rest is Muse's CPU (one part at a time). 8-12 minute videos stay the practical length.
+- Upload (2.1 GB failed twice, then a 1h48m HEVC encode): over 1 GB goes straight to an H.264 fit (minutes).
+- Styles: Documentary offered 6 of its 14 built elements, Discovery 4 of 9, Consumer 3 of 9, Car Investigation 10 of 13:
+  9 more offered (each test-rendered); Documentary asks for a varied graphic every 20-40 s.
 Still open:
-- Render took about 29 hours for 21 minutes on Muse's CPU (the 06:00 run was skipped). Shorter videos (10-12 min) or the
-  PC relay are the practical fixes for now.
-- The 2.1 GB upload failed twice with HTTP 500 before the 645 MB HEVC copy went through: upload the fitted copy first.
 - A garbage dump on a line about hearing, an officials' meeting for "scientists": picture-to-line fit is still the weakest step.

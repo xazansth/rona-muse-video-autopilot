@@ -191,6 +191,7 @@ def bar_chart(ctx, t0, dur, title, bars, unit=""):
     """bars = [(label, value)]; grid stage, bars grow one after another and their numbers count"""
     M = _m()
     _stage(ctx, t0, dur)
+    unit = (" " + unit.strip()) if unit and unit.strip()[:1].isalpha() else (unit or "")   # (2026-12-14: "33KNOTS" -> "33 KNOTS"; % / $ stay)
     vmax = max(v for _, v in bars) or 1
     n = len(bars); bw = min(220, 1300 // n - 60); gap = (1400 - n * bw) / max(n - 1, 1) if n > 1 else 0
     items = ""

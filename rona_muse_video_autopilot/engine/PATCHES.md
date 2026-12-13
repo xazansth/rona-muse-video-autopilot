@@ -41,3 +41,11 @@ Studio itself; send it upstream, then drop it here when a new Rona commit is ven
   lines, seeded by the outro clip and start (the same at every rebuild).
 - `studio/fetch.py` `BRANDED` / `branded()` (2026-12-14): bodycam, police activity, dashcam, visualizer, lyrics, reaction,
   meme, prank hits are left out of the YouTube candidates.
+- `studio/render_parts.py` `_enc_args` (2026-12-14): RONA_RENDER_FPS / RONA_RENDER_CRF -> HyperFrames `--fps` / `--crf`
+  (unset: as before). `studio/renderdoctor.py` `fix(rounds=None)`: RONA_DOCTOR_ROUNDS (default 2).
+- `studio/styles.py` planner notes (2026-12-14): built-in templates the planners were never offered - Documentary name_lower,
+  top_tag, year_scrub, cash_bar, article_card (and "a graphic every 20-40 s, varied"); Discovery bar_chart; Consumer
+  news_title, product_card; Car Investigation cutout_title. Each built and rendered in a test page and passes check_template.
+  Not offered: templates that take other shots' pictures ("media:<id>": twin_panel, split_grid, versus, grid_board) -
+  check_template drops those in automatic plans by design.
+- `studio/motion_discovery.py` `bar_chart` (2026-12-14): a space between number and a word unit ("33 KNOTS").

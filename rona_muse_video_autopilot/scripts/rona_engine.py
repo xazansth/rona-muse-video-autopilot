@@ -163,6 +163,12 @@ MUSE_ENV = {
     "RONA_YTDEPS": "0",              # yt-dlp is kept current by `deps` (into rona_pylib), not by Rona's own pip
     "HYPERFRAMES_NO_TELEMETRY": "1",  # HyperFrames' usage analytics (posthog.com): off - found on Muse as an approval card
     "DO_NOT_TRACK": "1",
+    # (2026-12-14, the scheduled 21-minute V0002: 14 parts took 19.5 h on Muse's CPU, 2 doctor rounds 4 h more and fixed nothing,
+    # the 2.1 GB file failed to upload) 24 fps = a fifth fewer frames to capture; CRF 21 = a smaller file that looks the same
+    # after YouTube's own encode; one doctor round (a second one re-rendered the same parts to the same frames)
+    "RONA_RENDER_FPS": "24",
+    "RONA_RENDER_CRF": "21",
+    "RONA_DOCTOR_ROUNDS": "1",
 }
 
 

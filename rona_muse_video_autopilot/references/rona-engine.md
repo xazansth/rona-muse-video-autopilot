@@ -196,3 +196,9 @@ claim the video; CREDITS.md lists them first and the row's Notes says how many.
   channels made with this skill is a template. The last shot keeps its own footage; scripts end on a payoff, no call to action.
 - **Branded clips**: a hit whose title or channel says bodycam, police activity, dashcam, visualizer, lyrics, reaction,
   meme or prank is refused at search (`fetch.branded`) and flagged by `screen_check.py` (`branded`).
+- **Render speed on Muse** (`MUSE_ENV`): 24 fps (a fifth fewer frames to capture), CRF 21 (smaller file), one render-doctor
+  round (V0002's second round re-rendered 2 parts for 2 hours to the same frames). A video's upload over 1 GB goes straight to
+  `fit_size.py` (H.264 veryfast unless under 3 Mbit/s: minutes, not V0002's 1h48m HEVC encode).
+- **More elements per style**: Documentary's planner now offers 11 elements (was 6) with "never the same twice in a row";
+  Discovery, Consumer News and Car Investigation got the built-in elements they were missing. The catalog packs and the other
+  built-in styles already offer every element they have.

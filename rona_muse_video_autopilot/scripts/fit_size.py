@@ -25,7 +25,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import StepError, log, main_wrap, probe, run  # noqa: E402
 
 MAX_MB = 750        # the largest size that uploaded reliably (see above)
-HEVC_BELOW = 4500   # kbit/s: under this H.264 1080p starts to look soft, so HEVC is used when available
+HEVC_BELOW = 3000   # kbit/s: under this H.264 1080p looks soft, so HEVC is used when available (was 4500: the 21-minute
+                    # V0002's HEVC fit took 1h48m on Muse's CPU; H.264 veryfast at 3-4.5 Mbit/s 24 fps takes minutes)
 LOW_KBPS = 1800     # under this (HEVC) a long video looks soft: still made, but reported
 
 

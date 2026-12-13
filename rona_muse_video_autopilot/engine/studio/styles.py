@@ -66,6 +66,10 @@ STYLES = [
   {{"type":"point","at":..,"num":"<n>","text":"<=9 words","dur":3.5}}  when the narrator starts numbered point n of a countdown
   {{"type":"word","at":..,"text":"<=3 words","dur":2.4}}  a product, brand, place or person name the narrator says
   {{"type":"price","at":..,"text":"$1.50","dur":2.4}}  ONLY a price the narrator says, written exactly
+- Templates (shot "template"; at most one every 60 s, never two in a row):
+  {{"type":"news_title","line1":"<the story in <=5 words>","line2":"<<=5 words>","kicker":"<store or brand>"}} at the opening and at
+  each new story
+  {{"type":"product_card","name":"<product as named>","price":"<price as spoken, or empty>"}} on a product photo shot (kind image)
 """,
     },
     {
@@ -120,6 +124,9 @@ STYLES = [
   {{"type":"subject","at":..,"text":"<place, company, field or machine named, <=4 words>","dur":3.5}}  when a new place/thing is introduced
   {{"type":"say","at":..,"text":"<a short punchy sentence the narrator says, copied exactly, <=8 words>","dur":3.5}}  max once per 90 s
 - Every 60-90 s one shot may use "template": {{"type":"chapter_word","word":"<ONE word>","sub":"<the narrator's sentence>"}}
+- One more template (at most once per 2 minutes, never two in a row):
+  {{"type":"bar_chart","title":"<what is compared, <=5 words>","bars":[["<label>",<number>],["<label>",<number>]],"unit":"<unit>"}}
+  when the narrator gives 2-5 numbers to compare (the numbers exactly as spoken)
 """,
     },
     {
@@ -139,7 +146,8 @@ STYLES = [
         "plan": {"burns": 0, "cuts_only": True, "wipes": 0, "glitch": False, "icons": False, "money_rain": False},
         "shot_len": "6-10",
         "planner": """STYLE: DOCUMENTARY (cinematic, slow, warm)
-- Shots 6-10 s, full-frame cinematic footage (aerials, golden hour, archival photos, lab / industry close-ups). Few graphics: one every 30-60 s.
+- Shots 6-10 s, full-frame cinematic footage (aerials, golden hour, archival photos, lab / industry close-ups). A graphic every 20-40 s,
+  VARIED: never the same template twice in a row, and a 10-minute video uses at least 6 different ones from the list below.
 - Templates (shot "template", bg defaults to the shot's own footage):
   {{"type":"gold_counter","value":<number>,"prefix":"$"}} for a striking money figure
   {{"type":"stat_type","value":"<number>","unit":"<short unit words>"}} for a big quantity
@@ -147,6 +155,12 @@ STYLES = [
   {{"type":"orb_labels","left":"<1-2 words>","right":"<1-2 words>"}} for a cause -> effect link
   {{"type":"quote_type","text":"<quote the narrator reads, with quotation marks>"}}
   {{"type":"polaroid"}} on archive photo shots (kind image)
+  {{"type":"name_lower","name":"<a real person's name as spoken>","role":"<their role, 2-4 words>"}} the first time a person is named (on footage)
+  {{"type":"top_tag","text":"<place or topic, 1-3 words>"}} when the story moves to a new place or subject (on footage)
+  {{"type":"year_scrub","start_year":<year>,"end_year":<year>}} when the narrator jumps across years ("by 1998...", "twenty years later")
+  {{"type":"cash_bar","value":<number>,"label":"<what grew, 1-3 words>","prefix":"$","suffix":"M|B|"}} money that grows or shrinks
+  {{"type":"article_card","headline":"<the narrator's key sentence, <=10 words>","body":"<the next sentence, <=22 words>"}} for a
+  turning-point statement - the narrator's own words only, never a made-up newspaper, quote or source
 """,
     },
     {
@@ -207,6 +221,8 @@ STYLES = [
 - A graphic every 10-20 s, always on the spoken words:
   {{"type":"price_type","text":"<price exactly as spoken, e.g. £7,500>"}} on the car's footage
   {{"type":"type_title","text":"<2-5 word section title>","red":["<1 word to stress>"]}} at each new section (on the shot's footage)
+  {{"type":"cutout_title","title":"<the car / model as named, <=4 words>","sub":"<maker or year>"}} on a photo shot (kind image) when a
+  car is introduced (at most once per 2 minutes)
   {{"type":"question_pill","text":"<the question the narrator asks>"}}
   {{"type":"red_label","lines":["<line 1>","<line 2>"]}} for a strong claim or quote (<=6 words per line)
   {{"type":"spec_tag","text":"<model name or unit>","value":"<number, optional>"}} for a model name or a key spec

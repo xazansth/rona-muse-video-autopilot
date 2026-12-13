@@ -394,11 +394,14 @@ def _same(a, b):
     return a["kind"] == b["kind"] and abs(a["t0"] - b["t0"]) <= 0.5
 
 
-def fix(slug, rounds=2):
+def fix(slug, rounds=None):
     """diagnose -> fix every cause -> re-join -> check again, at most `rounds` times. -> the last report.
     A part is rendered again only when that can change it: for a "shot" problem only after clean_cuts / review fill really changed
     that shot, and never twice for the same problem - the rest is marked "left" (doctor.md: LEFT AS IT IS)."""
     from studio import render_parts as RP
+    if rounds is None:                                   # (Muse autopilot, 2026-12-14) RONA_DOCTOR_ROUNDS: 1 on a slow CPU, where a
+        v = (os.environ.get("RONA_DOCTOR_ROUNDS") or "").strip()   # round re-renders parts for an hour or two (default 2)
+        rounds = int(v) if v.isdigit() and 0 < int(v) <= 5 else 2
     rep = diagnose(slug)
     tried, left, checked = [], [], None                  # checked = the parts the last diagnose looked at (None = all of them)
 
