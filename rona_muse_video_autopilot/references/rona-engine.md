@@ -202,3 +202,9 @@ claim the video; CREDITS.md lists them first and the row's Notes says how many.
 - **More elements per style**: Documentary's planner now offers 11 elements (was 6) with "never the same twice in a row";
   Discovery, Consumer News and Car Investigation got the built-in elements they were missing. The catalog packs and the other
   built-in styles already offer every element they have.
+- **No approval cards from the render** (2026-12-14, Muse's approval history: fonts.googleapis.com and
+  raw.githubusercontent.com cards timed out during every render part): HyperFrames asked Google Fonts for fonts the page
+  already embeds, ran a daily GitHub skills check and an update check that can self-install a newer HyperFrames.
+  `env_of` sets HYPERFRAMES_NO_UPDATE_CHECK / NO_AUTO_INSTALL / SKIP_SKILLS and NODE_OPTIONS `--require
+  scripts/rona_shim/hf_offline.cjs`, which answers those three hosts with an immediate 404 in-process (the same result a
+  timed-out card gave, without the wait). Tested: frames identical to a render that fetched the fonts.

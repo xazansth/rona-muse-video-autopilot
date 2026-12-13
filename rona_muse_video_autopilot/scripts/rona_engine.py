@@ -169,7 +169,13 @@ MUSE_ENV = {
     "RONA_RENDER_FPS": "24",
     "RONA_RENDER_CRF": "21",
     "RONA_DOCTOR_ROUNDS": "1",
+    # (2026-12-14, Muse's approval history: every render part raised timed-out cards for fonts.googleapis.com and
+    # raw.githubusercontent.com) no update check, no background self-install of a newer HyperFrames, no skills check
+    "HYPERFRAMES_NO_UPDATE_CHECK": "1",
+    "HYPERFRAMES_NO_AUTO_INSTALL": "1",
+    "HYPERFRAMES_SKIP_SKILLS": "1",
 }
+HF_OFFLINE = Path(__file__).resolve().parent / "rona_shim" / "hf_offline.cjs"   # fonts / skills requests answered 404 in-process
 
 
 def gate_ready(root):
@@ -247,6 +253,8 @@ def env_of(root, gate=None):
     e["RONA_RUNNER"] = "muse"
     for k, v in MUSE_ENV.items():
         e.setdefault(k, v)
+    if HF_OFFLINE.exists() and "hf_offline.cjs" not in e.get("NODE_OPTIONS", ""):   # every node the engine starts (HyperFrames)
+        e["NODE_OPTIONS"] = (e.get("NODE_OPTIONS", "") + f' --require "{HF_OFFLINE.as_posix()}"').strip()
     e["HF_HOME"] = str(root.parent / "tools" / "hf")      # the picture check's model, kept across restarts
     if (Path(e["HF_HOME"]) / "hub" / ("models--" + GATE_MODEL.replace("/", "--")) / "snapshots").is_dir():
         e.setdefault("HF_HUB_OFFLINE", "1")             # model already here: no check for a newer one at every load (found in the

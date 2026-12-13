@@ -322,5 +322,7 @@ Found in the user's review and our frame check, and fixed:
 - Upload (2.1 GB failed twice, then a 1h48m HEVC encode): over 1 GB goes straight to an H.264 fit (minutes).
 - Styles: Documentary offered 6 of its 14 built elements, Discovery 4 of 9, Consumer 3 of 9, Car Investigation 10 of 13:
   9 more offered (each test-rendered); Documentary asks for a varied graphic every 20-40 s.
+- Approval cards during renders (fonts.googleapis.com, raw.githubusercontent.com, timed out in background work every
+  part): HyperFrames' font lookup, skills check and self-update stopped in-process (hf_offline.cjs + env switches).
 Still open:
 - A garbage dump on a line about hearing, an officials' meeting for "scientists": picture-to-line fit is still the weakest step.
