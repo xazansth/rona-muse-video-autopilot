@@ -134,7 +134,8 @@ SHOT RULES
   when no footage is found).
 
 OVERLAY RULES (text drawn over the footage; use sparingly: about 1 of every 2 shots, none if nothing worth saying)
-- {{"type":"lower_third","at":<sec from shot start>,"kicker":"<2-3 words>","text":"<=6 words","dur":3.5}}  names/places/short claims
+- {{"type":"lower_third","at":<sec from shot start>,"kicker":"<2-3 words>","text":"<=6 words","dur":3.5}}  names/places/short claims - a person's name or role only
+  on a shot whose picture IS that person, a place only over that place (never over a stand-in picture)
 - {{"type":"stat","at":..,"value":<the number as said>,"unit":"%|yrs|+|K|M|","label":"<=4 words","dur":3.2}}  ONLY when the narrator says that number, exactly ("eight point eight million" = 8.8 with "M" or 8800000, never 8)
 - {{"type":"tag","at":..,"text":"<=4 words","x":150,"y":140,"dur":2.8}}  keyword pills
 - {{"type":"list","at":..,"kicker":"<2-3 words>","items":[{{"text":"<=4 words"}},..3-4 items],"dur":4.5}}  when the narrator enumerates

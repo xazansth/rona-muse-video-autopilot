@@ -96,7 +96,8 @@ def map_circle(ctx, t0, dur, map_img, x, y, r, place):
     ctx.js.append(f'tl.fromTo("#{eid} .domap",{{scale:1}},{{scale:1.12,duration:{dur:.2f},ease:"none"}},{t0:.3f});'
                   f'(function(){{const p=document.querySelector("#{eid} .docir");const L=2*Math.PI*{r};'
                   f'tl.fromTo(p,{{strokeDasharray:L,strokeDashoffset:L}},{{strokeDashoffset:0,duration:1.0,ease:"power2.inOut"}},{t0 + 0.5:.3f});}})();'
-                  f'tl.fromTo("#{eid} .dol",{{opacity:0}},{{opacity:1,duration:0.04,stagger:0.06}},{t0 + 1.4:.3f});')
+                  f'tl.fromTo("#{eid} .dol",{{opacity:0}},{{opacity:1,duration:0.04,stagger:{min(0.06, max(0.0, dur - 2.2) / max(len(place), 1)):.3f}}},'
+                  f'{min(t0 + 1.4, t0 + max(dur * 0.4, 0.3)):.3f});')   # (Muse autopilot: the whole place name up before the exit, as stat_type)
     M.exit_fade(ctx, f"#{eid}", t0 + dur, d=0.4)
 
 
@@ -118,9 +119,13 @@ def stat_type(ctx, t0, dur, bg, value, unit="", start=None):
     v = float(str(value).replace(",", "")); st = start if start is not None else v * 0.9999 if v > 1000 else 0
     letters = "".join(f'<span class="dol">{"&nbsp;" if c == " " else M.esc(c)}</span>' for c in unit)
     eid = ctx.clip(f'<div class="dostat"><b>0</b><i>{letters}</i></div>', t0, dur, 13)
+    # (Muse autopilot, 2026-12-16, V0004 review: "264 battal" - the unit typed 0.07 s a letter from 1.2 s in, so a short shot cut
+    # it before its last letters; now the count and the typing fit inside the time on screen, the whole unit up 0.8 s before the exit)
+    cnt = min(1.0, max(0.4, dur * 0.35)); a = t0 + 0.1 + cnt + 0.1
+    stg = min(0.07, max(0.0, (t0 + dur - 0.8 - a)) / max(len(unit), 1))
     ctx.js.append(f'tl.fromTo("#{eid} .dostat",{{opacity:0,filter:"blur(10px)"}},{{opacity:1,filter:"blur(0px)",duration:0.6}},{t0 + 0.1:.3f});'
-                  + _count(f"#{eid} .dostat b", value, t0 + 0.1, 1.0, start=st) +
-                  f'tl.fromTo("#{eid} .dostat .dol",{{opacity:0}},{{opacity:1,duration:0.03,stagger:0.07}},{t0 + 1.2:.3f});')
+                  + _count(f"#{eid} .dostat b", value, t0 + 0.1, cnt, start=st) +
+                  f'tl.fromTo("#{eid} .dostat .dol",{{opacity:0}},{{opacity:1,duration:0.03,stagger:{stg:.3f}}},{a:.3f});')
     M.exit_fade(ctx, f"#{eid}", t0 + dur, d=0.35)
 
 

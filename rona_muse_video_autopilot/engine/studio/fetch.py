@@ -247,6 +247,20 @@ def branded(e):
     return bool(BRANDED.search(" ".join(str(e.get(k) or "") for k in ("title", "channel", "uploader", "author"))))
 
 
+# (Muse autopilot, 2026-12-16, V0004 review: a modern Leopard 2 tank and modern trucks on 1944 lines) a search for a PAST era (the
+# archive anchor's "1940s archival footage", a year before 1990, a world war) never takes a hit whose title says it is modern, a
+# re-enactment or a game
+PAST_Q = re.compile(r"\b(1[6-9]\d0s|1[6-8]\d\d|19[0-8]\d|archival|newsreel|world war|ww ?(?:i{1,2}|1|2)|civil war)\b", re.I)
+MODERN_HIT = re.compile(r"\b(re-?enact\w*|airsoft|gameplay|arma ?3|war ?thunder|call of duty|battlefield ?\d|hell let loose|"
+                        r"enlisted|leopard ?2|abrams|bundeswehr|ukrain\w*|fpv|gopro|bodycam|modern|nowadays|military exercise|"
+                        r"live[- ]fire|nato|20[12]\d)\b", re.I)
+
+
+def wrong_era(query, e):
+    """a past-era search's hit that says it is modern (MODERN_HIT in its title) - never for a search that is not about the past"""
+    return bool(PAST_Q.search(query or "")) and bool(MODERN_HIT.search(str(e.get("title") or "")))
+
+
 def made_by_ai(e):
     """a search hit / an entry whose title, channel or uploader says it was made by AI"""
     return bool(AI_MADE.search(" ".join(str(e.get(k) or "") for k in ("title", "channel", "uploader", "author"))))
@@ -273,7 +287,7 @@ def yt_candidates(query, min_dur, limit=8, cc=True, entries=None, max_dur=3600):
     out = [e for e in entries
            if e.get("id") and min_dur + 6 <= (e.get("duration") or 0) <= max_dur and "/shorts/" not in (e.get("url") or "")
            and not any(hit(b, (e.get("title") or "").lower()) for b in bad) and not (cc and vlog.search(e.get("title") or ""))
-           and not made_by_ai(e) and not branded(e) and not (cc and DOCU_CH.search(str(e.get("channel") or e.get("uploader") or "")))]
+           and not made_by_ai(e) and not branded(e) and not wrong_era(query, e) and not (cc and DOCU_CH.search(str(e.get("channel") or e.get("uploader") or "")))]
     # the good words sort inside the search's first SEARCH_FIRST hits, then inside the rest (footage round 3, gap 16: ranks 9-16 come
     # after every old one). A tuple on purpose: a "try last" element (gap 10's broadcaster list, Rona's call) goes in front of it
     out.sort(key=lambda e: (rank[id(e)] >= SEARCH_FIRST, -sum(g in (e.get("title") or "").lower() for g in good)))

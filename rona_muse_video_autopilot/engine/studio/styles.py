@@ -97,6 +97,9 @@ STYLES = [
   "template": {{"type":"teaser_strip","imgs":"items"}} for 4-6 s.
 - OVERLAYS for this style (use these instead of lower_third/stat/tag/list):
   {{"type":"fact","at":..,"text":"<=4 words: a spec, price, weight, speed or name the narrator says>","dur":2.8}}
+  (a fact box quotes a hard fact the narrator says at that moment - a number, a date, a place or a proper name - never a summary
+  or a mood line like "NO ONE STOOD THERE"; and only on a shot whose picture shows what it names: a person's name only over that
+  person, a place only over that place. A shot whose picture is a stand-in gets no fact box.)
   {{"type":"flag","at":..,"country":"<ISO alpha-2 code, e.g. cn, si, jp>","dur":2.6}}  when a country is named
   {{"type":"money","at":..,"dur":3.0}}  only for a striking price, together with a fact box of that price
 """,
@@ -155,7 +158,8 @@ STYLES = [
   {{"type":"orb_labels","left":"<1-2 words>","right":"<1-2 words>"}} for a cause -> effect link
   {{"type":"quote_type","text":"<quote the narrator reads, with quotation marks>"}}
   {{"type":"polaroid"}} on archive photo shots (kind image)
-  {{"type":"name_lower","name":"<a real person's name as spoken>","role":"<their role, 2-4 words>"}} the first time a person is named (on footage)
+  {{"type":"name_lower","name":"<a real person's name as spoken>","role":"<their role, 2-4 words>"}} the first time a person is named - only
+  on a shot whose picture IS that person (their photo or footage of them); never over a landscape, an object or a stand-in
   {{"type":"top_tag","text":"<place or topic, 1-3 words>"}} when the story moves to a new place or subject (on footage)
   {{"type":"year_scrub","start_year":<year>,"end_year":<year>}} when the narrator jumps across years ("by 1998...", "twenty years later")
   {{"type":"cash_bar","value":<number>,"label":"<what grew, 1-3 words>","prefix":"$","suffix":"M|B|"}} money that grows or shrinks

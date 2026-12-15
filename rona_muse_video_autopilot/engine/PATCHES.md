@@ -56,3 +56,10 @@ Studio itself; send it upstream, then drop it here when a new Rona commit is ven
   Captions) sets `caption_look` "pop" (bold word-by-word subtitles) instead of the minimal line.
 - `studio/fetch.py` `openverse_image` (2026-12-16): env RONA_OV_SOURCES limits Openverse to those providers (Muse:
   flickr,wikimedia - hosts already approved; w.org / sketchfab.com / museumsvictoria.com.au cards timed out).
+- `studio/hf_build.py` (2026-12-16): `CAP_LIFT` (bottom-left straps above a drawn subtitle line); `NAMING_OVS` left out on a
+  shot that holds another shot's picture; `still_n` / `still_cuts` (a still over STILL_HOLD s cut into punched-in details,
+  in `motion_js` and after a calm still move, whose own move then covers the first piece only).
+- `studio/motion_documentary.py` (2026-12-16): `stat_type` and `map_circle` fit their letter typing inside the shot.
+- `studio/fetch.py` `wrong_era` (2026-12-16): a past-era search's YouTube hit titled modern / re-enactment / game is dropped.
+- `studio/styles.py`, `studio/plan_gemini.py` planner notes (2026-12-16): name straps, lower thirds and fact boxes only on a
+  picture of what they name; fact boxes quote a said fact, never a mood line.

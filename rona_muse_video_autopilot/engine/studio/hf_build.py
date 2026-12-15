@@ -105,6 +105,31 @@ def auto_icons(shots, words, reg, gap=12.0):
     return n
 
 
+STILL_HOLD = 6.5     # (Muse autopilot) a still on screen longer than this (s) is cut into details of itself, one every ~STILL_SEG s
+STILL_SEG = 4.2
+STILL_CROPS = ((-6, -4), (6, 3), (-5, 5), (5, -5))   # the details' places (xPercent, yPercent) at the punched-in scale
+
+
+def still_n(dur):
+    """how many pieces a still on screen dur s is cut into (1: none - STILL_HOLD or less)"""
+    return 1 if dur <= STILL_HOLD else max(2, int(-(-dur // STILL_SEG)))
+
+
+def still_cuts(sel, start, dur):
+    """a still on screen dur s (over STILL_HOLD): after its own move's first ~STILL_SEG s, hard cuts to punched-in details of the same
+    photo (each tween sets scale + xPercent + yPercent, so it wins over a move that runs the whole shot) -> js ("" when short)"""
+    if dur <= STILL_HOLD:
+        return ""
+    n = still_n(dur); seg = dur / n; out = []
+    for i in range(1, n):
+        s0, s1 = (1.30, 1.38) if i % 2 else (1.12, 1.20)
+        lim = (s0 - 1) * 50 - 1                         # (never past the photo's edge: at scale s an offset up to (s-1)/2 is safe)
+        xp, yp = (max(-lim, min(lim, v)) for v in STILL_CROPS[(i - 1) % len(STILL_CROPS)])
+        out.append(f'tl.fromTo("{sel}",{{scale:{s0},xPercent:{xp},yPercent:{yp}}},{{scale:{s1},xPercent:{xp},yPercent:{yp},'
+                   f'duration:{seg:.3f},ease:"none"}},{start + i * seg:.3f});')
+    return "".join(out)
+
+
 def motion_js(sel, kind, start, dur, fm=None):
     """Visible (12-20%) motion on a media clip; transform-origin set in CSS. fm = the style's own "footage_motion" for a clip
     (studio/stylekeys.py: "push", "push:<% a second>", "punch"; "none" draws no move - the caller skips it); None = the default."""
@@ -125,6 +150,11 @@ def motion_js(sel, kind, start, dur, fm=None):
             s0, s1 = (1.04, 1.14) if i % 2 == 0 else (1.28, 1.40)
             out.append(f'tl.fromTo("{sel}",{{scale:{s0}}},{{scale:{s1},duration:{seg:.3f},ease:"{e}"}},{a:.3f});')
         return "".join(out)
+    if dur > STILL_HOLD and not str(kind).startswith("_"):   # (Muse autopilot, 2026-12-16, V0004 review: one photo held 8-12 s
+        n = still_n(dur)                                       # with one slow push) a long still is cut like a clip: its own move
+        return motion_js(sel, "_" + str(kind), start, dur / n) + still_cuts(sel, start, dur)   # first, then hard cuts between
+    #                                                                                         punched-in details of the same photo
+    kind = str(kind).lstrip("_")
     if kind == "zoom_out":
         return f'tl.fromTo("{sel}",{{scale:1.22}},{{scale:1.04,duration:{dur:.3f},ease:"{e}"}},{start:.3f});'
     if kind == "pan_right":
@@ -613,6 +643,12 @@ CAP_MIN_CUT = 0.5                # a key's line cut short by a card (no subtitle
 #                                  out - never a flash
 CAP_WRAP = ".clip.cap{white-space:normal;left:160px;right:160px;text-wrap:balance}\n"   # a long line wraps inside the frame, its
 #                                  bottom where it was (it grows upward); the style's own .cap{...} still sets font, size, shadow
+NAMING_OVS = ("lower_third", "fact", "tag", "word", "point")   # overlays that name what the picture shows (a person, a place, a
+#                                  thing): left out on a shot that holds another shot's picture (its own search found nothing)
+CAP_LIFT = ("html .lt3{bottom:215px}html .doname{bottom:200px}html .doplace{bottom:190px}html .ddbl{bottom:190px}"
+            "html .rslam{bottom:210px}html .rid{bottom:210px}")   # (2026-12-16, V0004 review: "Panzergrenadier battalion commander"
+#                                  drawn over the subtitle line - the straps' own bottom:60-120px is the line's place; `html .x`
+#                                  outranks the templates' own .x rule whatever order the css comes in)
 CAP_MINI = (".capmin{bottom:40px;font-family:Arial,'Helvetica Neue',Helvetica,sans-serif;font-weight:700;font-size:46px;"
             "line-height:52px;letter-spacing:0;color:#fff;text-shadow:none;-webkit-text-stroke:0}"
             ".capmin .cbx{display:inline-block;background:rgba(40,40,44,.8);padding:13px 9px}.capmin .w{margin:0 .14em}")
@@ -1815,7 +1851,12 @@ def build(slug):
                         #                                                  is seen; with_cut: the camera's "at" counts from the cut on a dissolve-in)
                         els.append(f'<img id="{tid}" class="clip media" data-start="{cs:.3f}" data-duration="{dur:.3f}" '
                                    f'data-track-index="{trk}" src="media/{tid}{ext}" style="{SM.origin_css(R)}"{cam} />')
-                        js.append(SM.move_js(f"#{tid}", R))
+                        cuts_ = "" if (hud or pack or R.get("box")) else still_cuts(f"#{tid}", tm, ce - tm)
+                        if cuts_:                         # (Muse autopilot, 2026-12-16) a long still: its move over the first
+                            R = SM.resolve(SM.with_cut(mv_own, s["start"] - tm), tm, (ce - tm) / still_n(ce - tm),   # piece only
+                                           SM.size_of(os.path.join(root, r["file"])))   # (a tween still running under the cuts
+                        js.append(SM.move_js(f"#{tid}", R) + cuts_)   # wins in the page), then cuts to its own details (never a
+                        #                                               tilt / pan's own bigger box: it moves already)
                     else:
                         m = mv_own or next(mv)
                         if not mv_own and m == prev_move:  # (a shot's OWN movement is never swapped for a repeat - premiere mirrors it)
@@ -2252,6 +2293,10 @@ def build(slug):
             ov_i += 1
             if fdp is not None and fdp.skip(s, ov):    # (image engine 2a) drawn again on its footage, or left out (footdesign.json "off")
                 continue
+            if "_hold_by" in s and ov.get("type") in NAMING_OVS:   # (Muse autopilot, 2026-12-16, V0004 review: "OFFICER JIMMY
+                print(f"[build] shot {s['id']}: its {ov.get('type')} label left out - the shot holds shot "   # ROBERTS" on a hat,
+                      f"{s['_hold_by']}'s picture, not what the label names")      # "NO ONE STOOD THERE" on a child's face)
+                continue
             t0 = ov_on(ov, s)                             # land just before the spoken word
             d = ov.get("dur", 3.2) if ov.get("span") else min(ov.get("dur", 3.2), se - t0 - 0.05)   # span: may run across cuts
             if d < 0.8:
@@ -2501,6 +2546,8 @@ def build(slug):
         css += CAP_WRAP
     if cap.get("mini") and cap_i:                     # (2026-12-08) the minimal subtitles' look, before the THEME's css (a
         css += CAP_MINI                               # style's own .cap{...} still wins); no line drawn: nothing added
+    if cap_i:                                         # (Muse autopilot, 2026-12-16) a subtitle line is drawn: the bottom-left
+        css += CAP_LIFT                               # straps (name / place / kicker) sit above it, never on it
     css += _drain_css(DRN, dr_drawn)                  # (2026-12-07, the grey drain) the grey copies' one rule - none drawn: ""
     lib_ids = _lib_ids(mctx)                          # (RI3 R2f-2) the page libraries its templates asked for - none: as before
     page = f"""<!doctype html>

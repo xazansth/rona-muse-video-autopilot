@@ -328,7 +328,10 @@ Found in the user's review and our frame check, and fixed:
   opened a bare socket past Muse's proxy; it now asks through the proxy. rawpixel.com (Openverse photo files) added to netcheck.
 - V0004 review: captions/cuts ran 1-3 s ahead (AI33's transcript skipped the listen) - fixed; Captions column now
   none/keywords/kinetic/full/style as the sheet says; Openverse only from approved hosts.
+- V0004 graphics: name / place straps lifted above the subtitle line; name, fact and key-word labels left out on a shot
+  that holds another shot's picture, and the planners told to put them only on a picture of what they name; the
+  Documentary stat and map types its unit / place inside the shot ("264 battal" fixed); a still on screen over 6.5 s is
+  cut into closer details of itself every ~4 s; past-era searches refuse hits titled modern / re-enactment / game.
 Still open:
-- Picture-to-line fit (V0004 67% weak shots; wrong peaks, a random face under a key-word strap); key-word straps placed
-  on unrelated pictures; stat callouts that cut their unit ("264 battal"); one picture held 8-12 s.
+- Picture-to-line fit itself (V0004 67% weak shots; wrong peaks for Machapuchare): the review's own judgement, capped redo.
 - A garbage dump on a line about hearing, an officials' meeting for "scientists": picture-to-line fit is still the weakest step.

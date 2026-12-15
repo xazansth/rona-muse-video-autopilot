@@ -223,3 +223,12 @@ claim the video; CREDITS.md lists them first and the row's Notes says how many.
   "pop"); `full`/`style` the quiet one-line subtitles. Before, everything but `none` became the one-line subtitles.
 - **Timed-out approval cards from footage**: Openverse limited to its Flickr and Wikimedia providers (RONA_OV_SOURCES).
   archive.org and nasa.gov still need an "Always allow this site" answered on a background card once.
+- **Straps on the subtitles**: with a subtitle line drawn, the bottom-left straps (name, place, kicker) sit above it
+  (hf_build `CAP_LIFT`). Fact boxes on the subtitle line already turn the subtitles off while they show.
+- **Labels on the wrong picture**: a shot with no footage of its own holds the shot before's picture; its name / fact /
+  key-word labels are left out there (the build log: `label left out`). The planner notes say a name strap goes only on
+  that person, a fact box only on a picture of what it names, never a mood line.
+- **Cut units**: the Documentary `stat_type` / `map_circle` type their unit / place inside the shot's time.
+- **One photo held 8-12 s**: a still over 6.5 s on screen cuts to closer details of itself every ~4 s (`still_cuts`).
+- **Modern footage on WWII lines**: a search for a past era (a year before 1990, a decade, archival, world war) refuses
+  hits titled re-enactment, airsoft, a war game, Leopard 2, Bundeswehr, Ukraine, a 2010s/2020s year (`wrong_era`).
