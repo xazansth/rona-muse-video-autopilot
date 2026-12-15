@@ -3473,6 +3473,14 @@ def caption_default(plan, root=None):
     export cut the same lines; a video planned before keeps the subtitles it had. -> True when written"""
     if not isinstance(plan, dict) or any(plan.get(k) is not None for k in CAPTION_OWN) or plan.get("word_captions"):
         return False
+    try:                                               # (Muse autopilot, 2026-12-16) the sheet's Captions "kinetic": the bold
+        with open(os.path.join(root or "", "job.json"), encoding="utf-8") as _fh:   # word-by-word subtitles (the spoken word lit in
+            _mode = ((json.load(_fh) or {}).get("options") or {}).get("caption_mode")  # the accent), never the minimal line
+    except (OSError, ValueError, AttributeError):
+        _mode = None
+    if _mode == "kinetic":
+        plan["caption_look"], plan["caption_default"] = "pop", "off"
+        return False
     try:
         from studio import switches as _sw
         on = _sw.acts("subtitles") and "subtitles" not in _sw.video_off(root)

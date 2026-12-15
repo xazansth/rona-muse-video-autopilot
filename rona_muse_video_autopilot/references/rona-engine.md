@@ -214,3 +214,12 @@ claim the video; CREDITS.md lists them first and the row's Notes says how many.
   connection and asked; the youtube.com website rule does not cover that card. With a proxy in the environment the check
   now sends a HEAD request through it, like the downloads (a site that answers at all = online). rawpixel.com (photo files
   that Openverse results point to) is in netcheck's list.
+
+### V0004 review (2026-12-16)
+- **Captions and cuts 1-3 s ahead of the voice**: `align_voice` skipped listening whenever a word-timed transcript.json
+  existed - and AI33 always sends one, with estimated times. Now only a transcript heard on Muse (transcribe_local,
+  it has "language") skips the listen; AI33 voices are always aligned (`align.json`, the log's `words: aligned ...`).
+- **Captions column honoured**: `none`/`keywords` no subtitle line; `kinetic` bold word-by-word (plan `caption_look`
+  "pop"); `full`/`style` the quiet one-line subtitles. Before, everything but `none` became the one-line subtitles.
+- **Timed-out approval cards from footage**: Openverse limited to its Flickr and Wikimedia providers (RONA_OV_SOURCES).
+  archive.org and nasa.gov still need an "Always allow this site" answered on a background card once.

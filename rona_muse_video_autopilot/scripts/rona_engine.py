@@ -174,6 +174,9 @@ MUSE_ENV = {
     "HYPERFRAMES_NO_UPDATE_CHECK": "1",
     "HYPERFRAMES_NO_AUTO_INSTALL": "1",
     "HYPERFRAMES_SKIP_SKILLS": "1",
+    # (2026-12-16) Openverse photos only from its Flickr and Wikimedia providers (staticflickr.com / wikimedia.org are
+    # always-allowed): its other providers' hosts (w.org, sketchfab.com, museumsvictoria.com.au) timed out in scheduled runs
+    "RONA_OV_SOURCES": "flickr,wikimedia",
 }
 HF_OFFLINE = Path(__file__).resolve().parent / "rona_shim" / "hf_offline.cjs"   # fonts / skills requests answered 404 in-process
 
@@ -626,14 +629,28 @@ def words_json(job, duration):
 ALIGN_MIN = 0.6           # share of the script's words the heard words must match before their times are used
 
 
+# the sheet's Captions value -> what the video shows (2026-12-16: every value but "none" used to become "on" = the minimal
+# one-line subtitles all the time, also for "kinetic" and "keywords")
+#   none / off    no subtitles at all
+#   keywords      no subtitle line: only the style's key-word graphics
+#   kinetic       bold word-by-word subtitles, the spoken word lit (studio/plan_gemini.caption_default: caption_look "pop")
+#   full / on     the minimal subtitles: the sentence as written in one quiet line
+#   style         Rona's own default for its styles (the minimal subtitles)
+CAPTION_MODES = {"none": "none", "off": "none", "keywords": "keywords", "kinetic": "kinetic", "full": "full", "on": "full",
+                 "style": "full"}
+
+
 def align_voice(job, work=None):
     """align.json for a voice-over made from the script (AI33): the heard words' times with Muse's own CPU (faster-whisper
     base, about 1/8 of real time). -> a note for the log; never raises (the old timing stays)"""
     if (job / "align.json").exists() or not (job / "script.txt").exists():
         return "align.json kept" if (job / "align.json").exists() else "no script.txt"
     hj = read_json(job / "transcript.json", default=None) if (job / "transcript.json").exists() else None
-    if isinstance(hj, dict) and len(_heard(job / "transcript.json")) >= 20:
-        return "word-timed transcript.json"
+    # (2026-12-16) only a transcript HEARD here (transcribe_local: the user's own voice-over, it carries "language") is final.
+    # AI33's own transcript.json is word-timed too, but its times are estimates that ran 1-3 s ahead of the voice (V0004:
+    # captions and cuts early all through) - this skip meant the voice was never listened to
+    if isinstance(hj, dict) and hj.get("language") and len(_heard(job / "transcript.json")) >= 20:
+        return "word-timed transcript.json (heard here)"
     try:
         res = transcribe(argparse.Namespace(job=str(job), keep_script=True, model="base", align=True, work=work))
         return f"aligned: {res.get('words')} words heard"
@@ -669,7 +686,8 @@ def job(a):
     log(f"words: {align_voice(mjob, getattr(a, 'work', None))}")
     ws, how = words_json(mjob, dur)
     write_json(pdir / "words.json", {"duration": round(dur, 2), "audio": str(pdir / "voice.mp3"), "words": ws})
-    opts = {"accent": ACCENT, "captions": a.captions == "on", "auto_approve": True,
+    mode = CAPTION_MODES.get(a.captions, "full")
+    opts = {"accent": ACCENT, "captions": mode in ("kinetic", "full"), "caption_mode": mode, "auto_approve": True,
             "style": st["style"], "style_name": st.get("name"), "format": "long", "channel": "", "voice": "",
             "rules": (a.rules or "").strip()[:3000], "sfx": a.sfx == "on", "ai_broll": 0 if a.ai_broll == "off" else a.ai_broll, "runner": "claude", "license": a.licence,
             "match": a.match, "effort": a.effort}
@@ -1119,7 +1137,7 @@ def cli():
     p = sub.add_parser("job")
     p.add_argument("--job", required=True)
     p.add_argument("--title", default="")
-    p.add_argument("--captions", choices=["on", "off"], default="off")
+    p.add_argument("--captions", choices=sorted(CAPTION_MODES), default="off")
     p.add_argument("--sfx", choices=["on", "off"], default="on")
     p.add_argument("--licence", choices=["auto", "cc", "any"], default="cc")
     p.add_argument("--match", choices=["exact", "fast"], default="exact")

@@ -3107,8 +3107,11 @@ def openverse_image(query, dest, min_w=900, exclude=None, subject=None, line="",
     n0 = _keylog_n()                                    # (bug mxcc6o42, round 4: the key-log path's set-asides before the search)
     try:
         try:
-            r = requests.get("https://api.openverse.org/v1/images/",
-                             params={"q": query, "license_type": "commercial", "page_size": 20},
+            _ovp = {"q": query, "license_type": "commercial", "page_size": 20}
+            if os.environ.get("RONA_OV_SOURCES"):       # (Muse autopilot, 2026-12-16) only the image hosts the machine may reach:
+                _ovp["source"] = os.environ["RONA_OV_SOURCES"]   # Openverse's other providers (w.org, sketchfab.com,
+            r = requests.get("https://api.openverse.org/v1/images/",   # museumsvictoria...) raised approval cards that timed out
+                             params=_ovp,
                              headers={"User-Agent": "Rona/1.0"}, timeout=OV_TIMEOUT)
         except (requests.Timeout, requests.ConnectionError) as e:
             if _keylog_moved(n0):                       # (bug mxcc6o42, round 4) it ran while this program's key-log path could not

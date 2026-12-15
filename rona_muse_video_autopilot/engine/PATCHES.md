@@ -52,3 +52,7 @@ Studio itself; send it upstream, then drop it here when a new Rona commit is ven
 - `studio/fetch.py` `_net_ok` (2026-12-14): with an HTTPS proxy in the environment (Muse), a HEAD request through it instead of
   a bare socket to port 443 (the bare socket raised Muse's "HTTPS/TLS connection to www.youtube.com" approval card). No proxy
   in the environment: the bare socket, as before.
+- `studio/plan_gemini.py` `caption_default` (2026-12-16): the request's `options.caption_mode` "kinetic" (the Muse sheet's
+  Captions) sets `caption_look` "pop" (bold word-by-word subtitles) instead of the minimal line.
+- `studio/fetch.py` `openverse_image` (2026-12-16): env RONA_OV_SOURCES limits Openverse to those providers (Muse:
+  flickr,wikimedia - hosts already approved; w.org / sketchfab.com / museumsvictoria.com.au cards timed out).

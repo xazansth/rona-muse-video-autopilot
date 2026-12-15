@@ -326,5 +326,9 @@ Found in the user's review and our frame check, and fixed:
   part): HyperFrames' font lookup, skills check and self-update stopped in-process (hf_offline.cjs + env switches).
 - "HTTPS/TLS connection to www.youtube.com" cards (about 20 timed out in V0002's footage step): fetch's internet check
   opened a bare socket past Muse's proxy; it now asks through the proxy. rawpixel.com (Openverse photo files) added to netcheck.
+- V0004 review: captions/cuts ran 1-3 s ahead (AI33's transcript skipped the listen) - fixed; Captions column now
+  none/keywords/kinetic/full/style as the sheet says; Openverse only from approved hosts.
 Still open:
+- Picture-to-line fit (V0004 67% weak shots; wrong peaks, a random face under a key-word strap); key-word straps placed
+  on unrelated pictures; stat callouts that cut their unit ("264 battal"); one picture held 8-12 s.
 - A garbage dump on a line about hearing, an officials' meeting for "scientists": picture-to-line fit is still the weakest step.
