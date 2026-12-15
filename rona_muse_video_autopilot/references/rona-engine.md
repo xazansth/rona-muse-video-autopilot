@@ -105,7 +105,7 @@ Morrow and Zampa were named and never shown.
 
 ## Archive films before the redo
 
-`rona_engine.py archive <ID> [--max 40] [--ids 3,7] [--detach]` runs `scripts/archive_films.py` on the review's misses (no
+`rona_engine.py archive <ID> [--max 60] [--ids 3,7] [--detach]` runs `scripts/archive_films.py` on the review's misses (no
 footage first, then hard, then soft, the longest on screen first). For each shot it searches the Internet Archive (public-domain
 and CC films: newsreels, educational and industrial films), Wikimedia Commons video and NASA with the reviewer's search words and
 the shot's own, and the video's subject once for all shots. Licences: public domain, CC0 and CC BY only (share-alike would bind
@@ -130,7 +130,7 @@ third Muse test: a 1919 topic had 89 of 113 shots weak after hours of YouTube re
 
 ## A capped redo
 
-`rona_engine.py redo-pick <ID> [--max 40]` ranks the review's misses (`review/misses.json`) for the redo: no footage at all,
+`rona_engine.py redo-pick <ID> [--max 60]` ranks the review's misses (`review/misses.json`) for the redo: no footage at all,
 then hard misses, then soft, the longest on screen first within each. It returns `redo` (the ids to search again, at most
 `--max`) and `left` (they keep their clip and go to hardmiss / cards). A redo searches hard shots at about 2.5 minutes each on
 Muse, so 40 is about 1.5 hours and a 10-minute video stays inside one 12-hour schedule slot.
@@ -230,5 +230,9 @@ claim the video; CREDITS.md lists them first and the row's Notes says how many.
   that person, a fact box only on a picture of what it names, never a mood line.
 - **Cut units**: the Documentary `stat_type` / `map_circle` type their unit / place inside the shot's time.
 - **One photo held 8-12 s**: a still over 6.5 s on screen cuts to closer details of itself every ~4 s (`still_cuts`).
+- **Wrong peaks for Machapuchare**: a photo search (Openverse, Commons) that names a particular thing - a word capitalised
+  in the search, or said capitalised over the shot; never a country / state / generic word - takes only a photo whose title,
+  tags or description name it (`photo_names` / `names_photo`). The country / state files the place test reads
+  (`engine/library/maps/geo`) now ship with the skill. Redo and archive step limit 60 (was 40).
 - **Modern footage on WWII lines**: a search for a past era (a year before 1990, a decade, archival, world war) refuses
   hits titled re-enactment, airsoft, a war game, Leopard 2, Bundeswehr, Ukraine, a 2010s/2020s year (`wrong_era`).

@@ -1661,9 +1661,12 @@ def wiki_image(query, dest, subject=None, line="", refuse=None, accept=None, exc
         if exclude and ii.get("descriptionurl") in exclude:
             continue                                        # (a picture another shot shows already: never downloaded again)
         _qw = [w for w in re.split(r"\W+", query.lower()) if len(w) > 2]
+        _qn = photo_names(query, line)                      # (Muse autopilot: the thing the search names - photo_names)
         _title = (page.get("title") or "").lower() + " " + str((ii.get("extmetadata", {}).get("ImageDescription") or {}).get("value", "")).lower()
         if _qw and sum(w in _title for w in _qw) < min(2, len(_qw)):
             continue                                        # loose keyword match -> not the subject, skip
+        if not names_photo(_qn, re.sub(r"<[^>]+>", " ", _title)):   # (Muse autopilot) the thing the search names: in its
+            continue                                                  # title / description, never only its kind ("mountain")
         if subject is not None and not _subject_ok(subject, re.sub(r"<[^>]+>", " ", _title), q=query):
             continue
         if (page.get("title") or "").lower().endswith((".pdf", ".djvu", ".tif", ".tiff")):
@@ -3108,6 +3111,46 @@ OV_OFF_S = 900               # ...after a timeout / no connection it is skipped 
 _OV = {"until": 0.0, "said": False, "lock": threading.Lock()}
 
 
+# (Muse autopilot, 2026-12-16, V0004 review: Ama Dablam and Annapurna photos on Machapuchare lines - "Annapurna, Nepal mountain"
+# passed "Machapuchare Nepal mountain" on its two words 'nepal' + 'mountain') a photo search that NAMES a particular thing - a word
+# capitalised in the search, or said capitalised mid-sentence over the shot - takes only a photo whose title / tags / description
+# name it. Never a country or a state (a photo of the thing seldom says "Nepal"), a generic word (_SHOT_NAME_SKIP) or a short word
+COMMON_LEAD = set(("this that these those there their then when where what which while after before during since until today "
+                   "every some many most none nobody everyone people here once only even still just about over under into").split())
+_SENT_START = re.compile(r"(?:^|[.!?:;\"\u201c]\s*)([A-Z][\w'-]*)")
+
+
+def photo_names(query, line=""):
+    """the particular things a photo search names (lower case, 4+ letters, no country / state / generic word) -> [] = none"""
+    qws = re.findall(r"[A-Za-z][A-Za-z'-]+", query or "")
+    lead = {m.group(1) for m in _SENT_START.finditer(line or "")}
+    caps_all = {w.lower() for w in re.findall(r"[A-Z][a-z][\w'-]+", line or "")}
+    caps_line = {w.lower() for w in re.findall(r"[A-Z][a-z][\w'-]+", line or "") if w not in lead}
+    caps_line |= {w for w in caps_all if w not in COMMON_LEAD}   # (a name that opens its sentence: "Machapuchare rises ...")
+    try:
+        from studio import subjectpool as _SP
+        big = _SP.gazetteer()["names"]
+    except Exception:                                   # noqa: BLE001 - no gazetteer: no country / state is skipped
+        big = set()
+    out = []
+    for w in qws:
+        lw = w.lower().strip("'-")
+        if len(lw) < 4 or lw in _SHOT_NAME_SKIP or lw in big or lw in out:
+            continue
+        if (w[:1].isupper() and (qws.index(w) > 0 or lw in caps_all)) or lw in caps_line:   # (a search's first word: a
+            #                                                                 name only when the line says it capitalised too)
+            out.append(lw)
+    return out
+
+
+def names_photo(names, text):
+    """the photo's text names one of the search's particular things (photo_names) - or the search names none"""
+    if not names:
+        return True
+    t = set(re.findall(r"[a-z0-9]+", (text or "").lower()))
+    return any(n in t or n + "s" in t or n.rstrip("s") in t for n in names)
+
+
 def openverse_image(query, dest, min_w=900, exclude=None, subject=None, line="", refuse=None, accept=None):
     """Real photo from Openverse (Flickr, Wikimedia...). Commercial use OK; 'no derivatives' licences are skipped
     because we crop and zoom. Returns metadata (with credit info) or None. Openverse down (a timeout / no connection): skipped for
@@ -3140,6 +3183,7 @@ def openverse_image(query, dest, min_w=900, exclude=None, subject=None, line="",
         if r.status_code != 200:
             return None
         q_words = [w for w in re.split(r"\W+", query.lower()) if len(w) > 2]
+        q_names = photo_names(query, line)                  # (Muse autopilot: the thing the search names - in the title / tags)
         left = PHOTO_NEXT                                   # (accept: the results a refused pick gives way to)
         for it in r.json().get("results", []):
             lic = (it.get("license") or "").lower()
@@ -3147,6 +3191,8 @@ def openverse_image(query, dest, min_w=900, exclude=None, subject=None, line="",
                 continue
             text = f"{it.get('title','')} {' '.join(t.get('name','') for t in it.get('tags') or [])}".lower()
             if q_words and sum(w in text for w in q_words) < min(2, len(q_words)):   # >=2 query words must really appear
+                continue
+            if not names_photo(q_names, f"{text} {it.get('description') or ''}"):
                 continue
             if subject and not _subject_ok(subject, it.get("title") or "", " ".join(t.get("name", "") for t in it.get("tags") or []), q=query):
                 continue

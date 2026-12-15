@@ -63,3 +63,6 @@ Studio itself; send it upstream, then drop it here when a new Rona commit is ven
 - `studio/fetch.py` `wrong_era` (2026-12-16): a past-era search's YouTube hit titled modern / re-enactment / game is dropped.
 - `studio/styles.py`, `studio/plan_gemini.py` planner notes (2026-12-16): name straps, lower thirds and fact boxes only on a
   picture of what they name; fact boxes quote a said fact, never a mood line.
+- `studio/fetch.py` `photo_names` / `names_photo` (2026-12-16): `openverse_image` and `wiki_image` take only a photo that names
+  the particular thing its search names. `library/maps/geo/countries50m.geojson` + `admin1_50m.geojson` added (from Rona
+  Studio: subjectpool.gazetteer and geomap read them; without them the gazetteer knew 4 names).

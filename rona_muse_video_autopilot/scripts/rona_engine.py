@@ -838,7 +838,8 @@ def wait(a):
             else "still running: run wait again (as a background command)"}
 
 
-REDO_MAX = 40          # about 1.5 h on Muse: a redo searches hard shots at ~2.5 min each (V0003: 104 misses = ~4 h + 3.5 h render)
+REDO_MAX = 60          # about 2.5 h on Muse: a redo searches hard shots at ~2.5 min each (V0003: 104 misses = ~4 h + 3.5 h render;
+#                        2026-12-16: 40 left V0004 with 102 empty shots - 60 still ends well inside the 12 h between schedule slots)
 
 
 def redo_pick(a):

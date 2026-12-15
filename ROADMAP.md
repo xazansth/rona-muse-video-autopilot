@@ -332,6 +332,10 @@ Found in the user's review and our frame check, and fixed:
   that holds another shot's picture, and the planners told to put them only on a picture of what they name; the
   Documentary stat and map types its unit / place inside the shot ("264 battal" fixed); a still on screen over 6.5 s is
   cut into closer details of itself every ~4 s; past-era searches refuse hits titled modern / re-enactment / game.
+- V0004 picture fit: a photo search that names a particular thing (Machapuchare, Pokhara, a person) takes only a photo whose
+  title / tags / description name it - "Annapurna, Nepal mountain" no longer passes on 'nepal' + 'mountain'. The engine's
+  country / state list (library/maps/geo countries50m + admin1_50m) was never shipped - now it is, so the place test knows
+  countries and states on Muse too (and maps draw). Redo and archive step: 60 misses (was 40).
 Still open:
-- Picture-to-line fit itself (V0004 67% weak shots; wrong peaks for Machapuchare): the review's own judgement, capped redo.
+- Picture fit of YouTube clips is still judged by the picture check alone (a clip title seldom names the line's thing).
 - A garbage dump on a line about hearing, an officials' meeting for "scientists": picture-to-line fit is still the weakest step.
