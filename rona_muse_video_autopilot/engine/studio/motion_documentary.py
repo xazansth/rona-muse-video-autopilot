@@ -199,13 +199,22 @@ def year_scrub(ctx, t0, dur, bg, start_year, end_year):
     """heavy vignette; a thin timeline, years slide past a centre dot from start_year to end_year"""
     M = _m()
     _bgf(ctx, bg, t0, dur, "brightness(.55) saturate(.7)")
-    lo, hi = min(start_year, end_year) - 3, max(start_year, end_year) + 3; step = 260
-    years = "".join(f'<b class="doy y{y}" style="left:{(y - lo) * step}px">{y}</b>' for y in range(lo, hi + 1))
-    x_of = lambda y: 960 - (y - lo) * step
+    start_year, end_year = int(start_year), int(end_year)
+    span = abs(end_year - start_year)
+    k = 1  # years per label: one label a year made 14,000 elements for a 12,000 BC scrub
+    for k in (1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000):
+        if span / k <= 40:
+            break
+    lo, hi = min(start_year, end_year) - 3 * k, max(start_year, end_year) + 3 * k; step = 260 / k
+    ys = sorted(set(range(lo - lo % k, hi + 1, k)) | {start_year, end_year})
+    ys = [y for y in ys if y in (start_year, end_year) or min(abs(y - start_year), abs(y - end_year)) >= k * 0.6]
+    yc = lambda y: f"y{y}".replace("-", "m")
+    years = "".join(f'<b class="doy {yc(y)}" style="left:{(y - lo) * step:.0f}px">{y}</b>' for y in ys)
+    x_of = lambda y: round(960 - (y - lo) * step)
     eid = ctx.clip(f'<div class="dovig2"></div><i class="doline"></i><i class="dodot"></i><div class="doyears" style="transform:translateX({x_of(start_year)}px)">{years}</div>', t0, dur, 13)
     ctx.js.append(f'tl.fromTo("#{eid} .doline",{{scaleX:0}},{{scaleX:1,duration:0.6}},{t0 + 0.1:.3f});'
                   f'tl.to("#{eid} .doyears",{{x:{x_of(end_year)},duration:{max(dur - 2.0, 1.2):.2f},ease:"power2.inOut"}},{t0 + 0.6:.3f});'
-                  f'tl.to("#{eid} .y{end_year}",{{color:"#fff",scale:1.25,duration:0.4}},{t0 + max(dur - 1.4, 1.8):.3f});')
+                  f'tl.to("#{eid} .{yc(end_year)}",{{color:"#fff",scale:1.25,duration:0.4}},{t0 + max(dur - 1.4, 1.8):.3f});')
     M.exit_fade(ctx, f"#{eid}", t0 + dur, d=0.35)
 
 

@@ -36,6 +36,20 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GRADE = "sepia(.42) hue-rotate(166deg) saturate(1.05) contrast(1.1) brightness(.9)"
 
 
+
+def nice_step(span, most=10):
+    """a 1/2/5 x 10^n tick step giving at most `most` intervals over 0..span"""
+    span = abs(float(span or 1)) or 1.0
+    mag = 10 ** math.floor(math.log10(span / most))
+    for f in (1, 2, 5, 10):
+        if span / (f * mag) <= most:
+            return f * mag
+    return 10 * mag
+
+
+def tick_label(v):
+    return f"{int(round(v)):,}" if abs(v - round(v)) < 1e-6 else f"{v:g}"
+
 def _m():
     from studio import motion as M
     return M
@@ -213,7 +227,9 @@ def ft_range(ctx, t0, dur, bars, gap=None, title="SPEED RANGE · SIMPLIFIED", un
     M = _m()
     x0, x1, ya = 230, 1700, 880
     px = lambda v: x0 + (x1 - x0) * v / max_v
-    ticks = "".join(f'<i class="tk" style="left:{px(v):.0f}px"></i><span class="tl" style="left:{px(v):.0f}px">{unit} {v}</span>' for v in range(0, max_v + 1))
+    tstep = nice_step(max_v)  # one tick per unit drew 50,001 ticks on a 0-50,000 axis (V0008 part 15 timed out)
+    tvals = [round(k * tstep, 6) for k in range(int(max_v / tstep + 1e-9) + 1)]
+    ticks = "".join(f'<i class="tk" style="left:{px(v):.0f}px"></i><span class="tl" style="left:{px(v):.0f}px">{unit} {tick_label(v)}</span>' for v in tvals)
     rows = "".join(f'<div class="br r{k}" style="left:{min(px(a), x1 - max(px(b) - px(a), len(lab) * 19 + 44)):.0f}px;top:{300 + k * 120}px;width:{max(px(b) - px(a), len(lab) * 19 + 44):.0f}px">{M.esc(lab.upper())}</div>'
                    for k, (lab, a, b) in enumerate(bars))
     gp = ""

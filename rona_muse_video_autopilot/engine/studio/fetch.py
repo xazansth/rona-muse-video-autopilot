@@ -5007,6 +5007,7 @@ def _setup(slug, redo=None, pad=0.0, retry=False):
         netproxy.say("[fetch] WARNING: " + w)
     if redo is not None:                       # a redo: its old clip is avoided, and kept safe until a better one comes
         _redo_keep(cx, redo)
+    cx.retry_pass = _retry_pass(root, create=True) if cx.retry else None
     cx.kept_none = _resume_note(cx)            # a resumed run says what it does (and what it does not search again)
     # Smart finder, stage 3.3: a redo (or a run the assembly line may hand redo shots) asks the member's own library before any
     # search of a redo shot (_do_shot) - one tier a run, made at the first shot that asks (_smart_tier: a first fetch built its
@@ -5472,7 +5473,7 @@ def _again(cx, shot):
     `--retry-missing` - after every untouched shot"""
     e = cx.reg.get(str(shot["id"]))
     return (cx.redo is None and shot["kind"] != "card" and _nothing(e)
-            and (getattr(cx, "retry", False) or not _searched(shot, e)))
+            and ((getattr(cx, "retry", False) and not _retried(cx, shot, e)) or not _searched(shot, e)))
 
 
 def _skip(cx, shot):
@@ -5488,7 +5489,50 @@ def _skip(cx, shot):
         return False
     if e.get("file") and os.path.exists(os.path.join(cx.root, e["file"])):
         return True
-    return _searched(shot, e) and not getattr(cx, "retry", False)
+    return _searched(shot, e) and (not getattr(cx, "retry", False) or _retried(cx, shot, e))
+
+
+RETRY_PASS_FILE = ".retry_pass"       # (2026-12-20) one --retry-missing pass: kept until the pass ends (_finish)
+RETRY_PASS_MAX_S = 24 * 3600          # an older marker is a pass that never ended: a new pass starts
+
+
+def _retry_pass(root, create=False):
+    """the id of the --retry-missing pass going on in this project. Muse's runtime kills a long fetch every 1-2 h; each restart
+    of --retry-missing used to search EVERY 'nothing found' shot again - the ones this same pass had already searched again
+    and found nothing for too (V0009: killed at 114/261, then 227/261, starting from the top each time). A shot this pass
+    searched to its end with the same searches is not searched again by a restart of the pass"""
+    p = os.path.join(root, RETRY_PASS_FILE)
+    try:
+        if time.time() - os.path.getmtime(p) < RETRY_PASS_MAX_S:
+            pid = open(p, encoding="utf-8").read().strip()
+            if pid:
+                return pid
+    except OSError:
+        pass
+    if not create:
+        return None
+    pid = time.strftime("%Y%m%d%H%M%S") + "-" + os.urandom(3).hex()
+    try:
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(pid)
+    except OSError:
+        return None
+    return pid
+
+
+def _retried(cx, shot, e):
+    """a 'nothing found' this --retry-missing pass already searched again to its end with the shot's current searches"""
+    rp = getattr(cx, "retry_pass", None)
+    return bool(rp) and isinstance(e, dict) and e.get("retry_pass") == rp and _searched(shot, e)
+
+
+def _retry_pass_end(cx):
+    """the pass reached its end: the next --retry-missing is a new pass"""
+    if getattr(cx, "retry", False) and getattr(cx, "retry_pass", None):
+        try:
+            os.remove(os.path.join(cx.root, RETRY_PASS_FILE))
+        except OSError:
+            pass
 
 
 def _order(cx):
@@ -9156,7 +9200,8 @@ def _do_shot(cx, si, shot, rt):
         # re-searched its ~50 'nothing found' shots - up to 8 downloads each - on every restart, before the 261 untouched ones:
         # 7 h and still at 122/402). Its searches changed, or its search was cut short (partly): searched again, after the rest.
         entry = {"platform": "none", "file": None, "kind": "card", "from": 0, "to": 0, "searched": round(time.time()),
-                 "key": key0, **({"partly": partly[0]} if partly else {}), **({"photo_only": True} if ponly else {})}
+                 "key": key0, **({"partly": partly[0]} if partly else {}), **({"photo_only": True} if ponly else {}),
+                 **({"retry_pass": cx.retry_pass} if getattr(cx, "retry_pass", None) else {})}
     # a photo / library clip / card that is here ONLY because the lanes cut its YouTube search short: marked (bug mwdh701b - a
     # member's 76 such shots, photos and library clips lost the reason) - `--retry-skipped` fetches exactly these again. Decided
     # again on every run of the shot: kept when YouTube was skipped again, gone when YouTube was searched to its end
@@ -9389,6 +9434,7 @@ def _finish(cx):
         from studio import srcjson as SJ
         raise RuntimeError(f"{cx.reg_path} could not be saved (another program keeps it open) - the finished shots wait in "
                            f"{SJ.tmp_path(cx.reg_path)}: close that program and run the fetch again, it takes them back in")
+    _retry_pass_end(cx)
     _gta_gaps(cx)                              # (2026-11-15) a GTA 6 video: never a text card where the pack shows the line's game
     n_two = _two_apply(cx)                     # (2026-12-01) each two-take: two plan shots now, before the sheets / the line check
     plan, reg, redo = cx.plan, cx.reg, cx.redo
@@ -11102,6 +11148,7 @@ def _todo_light(slug, redo=None, retry=False):
     cx = _Ctx()
     cx.slug, cx.redo, cx.retry, cx.inj = slug, redo, bool(retry), set()
     cx.root = os.path.join("projects", slug)
+    cx.retry_pass = _retry_pass(cx.root) if cx.retry else None
     try:
         cx.plan = json.load(open(os.path.join(cx.root, "plan.json"), encoding="utf-8"))
         cx.reg = json.load(open(os.path.join(cx.root, "sources.json"), encoding="utf-8")) if os.path.exists(

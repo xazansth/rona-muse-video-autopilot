@@ -68,3 +68,12 @@ Studio itself; send it upstream, then drop it here when a new Rona commit is ven
   Studio: subjectpool.gazetteer and geomap read them; without them the gazetteer knew 4 names).
 - `studio/fetch.py` `_SHOT_FLAGS` (2026-12-20): Chrome's background traffic switched off for the page screenshots
   (--disable-background-networking, --disable-component-update, --disable-sync, ...): a google.com card timed out in studio.fetch.
+- `studio/motion_flighttest.py` `ft_range` (new `nice_step`, `tick_label`) and `motion_documentary.py` `year_scrub`: the axis
+  drew one tick per unit and the scrub one label per year. V0008's permafrost range (0-50,000 years) made 50,001 ticks: a
+  7.6 MB page that timed out the HyperFrames load twice (part 15). Ticks now use a 1/2/5 x 10^n step, at most 10 intervals;
+  the scrub labels every k years (at most about 40 labels, start and end years always there; negative-year classes made valid).
+- `studio/fetch.py` `--retry-missing` (new `_retry_pass`, `_retried`, `_retry_pass_end`): a pass id is kept in
+  `projects/<slug>/.retry_pass` until the pass ends, and each 'nothing found' it searched to its end carries that id. Muse's
+  runtime kills a long fetch every 1-2 hours, and every restart of the pass searched all 'nothing found' shots again from the
+  top (V0009: killed at 114/261 and 227/261). A restart now goes on with the shots this pass has not searched yet; a marker
+  older than 24 h starts a new pass.
