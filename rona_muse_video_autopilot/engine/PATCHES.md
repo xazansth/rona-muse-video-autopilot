@@ -77,3 +77,8 @@ Studio itself; send it upstream, then drop it here when a new Rona commit is ven
   runtime kills a long fetch every 1-2 hours, and every restart of the pass searched all 'nothing found' shots again from the
   top (V0009: killed at 114/261 and 227/261). A restart now goes on with the shots this pass has not searched yet; a marker
   older than 24 h starts a new pass.
+- (skill script, not the engine) `scripts/screen_check.py`: each shot's verdict is saved in `review/screen_cache.json` (by
+  its file's size and time and the line's allowances), the label text features are worked out once a run instead of once a
+  shot, and `--budget` (480 s from `rona_engine.py screen`) stops looking, saves, and answers `"done": false` - the next call
+  goes on from there. `--drop` after hardmiss / cards looks only at shots whose picture changed. V0004-V0008: `screen
+  --hardmiss` and `--drop` ran past Muse's 600-1800 s command limit and were skipped, so flagged clips stayed in.

@@ -1106,6 +1106,7 @@ def screen(a):
     args = [str(Path(__file__).resolve().parent / "screen_check.py"), a.slug, "--root", str(root)]
     args += ["--hardmiss"] if a.hardmiss else []
     args += ["--drop"] if a.drop else []
+    args += ["--budget", str(a.budget)]
     p = _engine_run(root, args, gate=True)
     try:
         res = json.loads((p.stdout.strip().splitlines() or ["{}"])[-1])
@@ -1179,6 +1180,7 @@ def cli():
     p.add_argument("slug")
     p.add_argument("--hardmiss", action="store_true")
     p.add_argument("--drop", action="store_true")
+    p.add_argument("--budget", type=int, default=480, help="seconds of looking a call (then done:false - run it again)")
     p = sub.add_parser("people")
     p.add_argument("slug")
     p.add_argument("--max", type=int, default=8, help="the most people shown")

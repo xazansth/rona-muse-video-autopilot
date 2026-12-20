@@ -153,12 +153,25 @@ def _model():
     return M
 
 
+_TE = {}
+
+
+def _text_feats(M):
+    """the labels' text features: once a run (they were worked out again for every shot - 25 prompts through the text model,
+    as slow as the 3 frames themselves on Muse's CPU)"""
+    if "te" not in _TE:
+        import torch
+        labels = list(NEG.values()) + OK
+        inp = M["p"](text=["a photo of " + x for x in labels], padding="max_length", return_tensors="pt")
+        with torch.no_grad():
+            _TE["te"] = torch.nn.functional.normalize(M["m"].get_text_features(**inp).float(), dim=-1)
+    return _TE["te"]
+
+
 def judge(M, ims, text_ok, video=True, burial_ok=False):
     import torch
-    labels = list(NEG.values()) + OK
-    inp = M["p"](text=["a photo of " + x for x in labels], padding="max_length", return_tensors="pt")
+    te = _text_feats(M)
     with torch.no_grad():
-        te = torch.nn.functional.normalize(M["m"].get_text_features(**inp).float(), dim=-1)
         ie = torch.nn.functional.normalize(M["m"].get_image_features(**M["p"](images=ims, return_tensors="pt")).float(),
                                            dim=-1)
         p = torch.softmax((ie @ te.T) * 100, dim=1)
@@ -175,7 +188,23 @@ def judge(M, ims, text_ok, video=True, burial_ok=False):
     return worst
 
 
+CACHE = "screen_cache.json"    # (2026-12-20) each shot's verdict, by its file's size + time and the line's allowances: a run
+#                                stopped by its time budget (or killed) goes on from there, and --drop after hardmiss / cards looks
+#                                only at the shots whose picture changed. Before this every call looked at every shot again: on
+#                                Muse's CPU 180-350 shots ran past the command's 600-1800 s limit (V0004-V0008: screen --hardmiss
+#                                and --drop timed out and were skipped, so flagged clips stayed in the video).
+BUDGET_S = 480                 # rona_engine.py's default: the run stops looking after this long, saves, and says to run it again
+
+
+def _sig(f, *flags):
+    st = f.stat()
+    return f"{f.name}|{st.st_size}|{int(st.st_mtime)}|" + "".join("1" if x else "0" for x in flags)
+
+
 def main(a):
+    import time
+    t0 = time.time()
+    budget = float(getattr(a, "budget", 0) or 0)
     root = Path(a.root).resolve()
     proj = root / "projects" / a.slug
     sys.path.insert(0, str(root))
@@ -187,17 +216,37 @@ def main(a):
     from people_photos import person_shots
     from studio.fetch import DOCU_CH, branded, made_by_ai                  # (its credit line: title + channel, whichever lane brought it)
     keep = person_shots(proj)
-    M = _model()
-    flagged, looked, repaired = {}, 0, {}
+    cpath = proj / "review" / CACHE
+    cpath.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        cache = json.loads(cpath.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        cache = {}
+    cache.setdefault("v", {}); cache.setdefault("rep", {}); cache.setdefault("repaired", {})
+
+    def save_cache():
+        tmp = cpath.with_suffix(".tmp")
+        tmp.write_text(json.dumps(cache, indent=0), encoding="utf-8")
+        tmp.replace(cpath)
+
+    M = None
+    flagged, looked, repaired, reused, new = {}, 0, dict(cache["repaired"]), 0, 0
+    left = 0
     for s in plan.get("shots") or []:
         sid = str(s["id"])
         e = reg.get(sid) if isinstance(reg, dict) else None
+        if budget and new and time.time() - t0 > budget:      # (at least one new shot a call: never stuck)
+            left += 1
+            continue
         if isinstance(e, dict) and e.get("kind") == "image" and e.get("file") and s.get("kind") != "card" \
                 and not s.get("template") and (proj / e["file"]).exists():
-            fixed = repair_still(proj / e["file"])        # (the people step's portraits too: a boxed or doubled one is no better)
-            if fixed:
-                log(f"[screen] shot {sid}: {fixed}")
-                repaired[sid] = fixed
+            rf = proj / e["file"]
+            if cache["rep"].get(sid) != _sig(rf):
+                fixed = repair_still(rf)                  # (the people step's portraits too: a boxed or doubled one is no better)
+                if fixed:
+                    log(f"[screen] shot {sid}: {fixed}")
+                    repaired[sid] = cache["repaired"][sid] = fixed
+                cache["rep"][sid] = _sig(rf)
         if sid in keep or s.get("kind") == "card" or s.get("template") or not isinstance(e, dict) or not e.get("file"):
             continue
         if e.get("kind") not in ("video", "image"):
@@ -205,6 +254,21 @@ def main(a):
         f = proj / e["file"]
         if not f.exists():
             continue
+        said = " ".join(str(x) for x in [s.get("must_show"), *(s.get("queries") or [])] if x)
+        sig = _sig(f, TEXT_OK.search(said), BURIAL_OK.search(said), e.get("kind") == "video",
+                   made_by_ai(e), e.get("kind") == "video" and branded(e),
+                   e.get("kind") == "video" and DOCU_CH.search(str(e.get("channel") or "")))
+        hit = cache["v"].get(sid)
+        if isinstance(hit, dict) and hit.get("sig") == sig:
+            looked += 1
+            reused += 1
+            w = hit.get("w")
+            if w:
+                flagged[sid] = {"what": w[0], "p": round(w[1], 2), "frame": w[2], "file": e["file"],
+                                "title": str(e.get("title", ""))[:80]}
+            continue
+        if M is None:
+            M = _model()
         try:
             ims = gate._frames(str(f), FRACS)
         except Exception as ex:                          # noqa: BLE001 - one unreadable file, never the step
@@ -213,7 +277,7 @@ def main(a):
         if not ims:
             continue
         looked += 1
-        said = " ".join(str(x) for x in [s.get("must_show"), *(s.get("queries") or [])] if x)
+        new += 1
         w = ("ai_made", 1.0, 1) if made_by_ai(e) else \
             ("branded", 1.0, 1) if e.get("kind") == "video" and branded(e) else \
             ("docu", 1.0, 1) if e.get("kind") == "video" and DOCU_CH.search(str(e.get("channel") or "")) else \
@@ -223,11 +287,20 @@ def main(a):
             flagged[sid] = {"what": w[0], "p": round(w[1], 2), "frame": FRACS[w[2]] if len(ims) > 1 else 0,
                             "file": e["file"], "title": str(e.get("title", ""))[:80]}
             log(f"[screen] shot {sid}: {NEG.get(w[0], WHY.get(w[0], w[0]))} ({w[1]:.2f}) in '{flagged[sid]['title'][:50]}'")
+        cache["v"][sid] = {"sig": sig, "w": [w[0], round(w[1], 3), flagged[sid]["frame"]] if w else None}
+        if new % 10 == 0:
+            save_cache()
+    save_cache()
+    if left:
+        log(f"[screen] time budget used ({budget:.0f} s): {looked} shot(s) looked at so far ({new} new), {left} left - saved")
+        return {"slug": a.slug, "done": False, "looked": looked, "left": left,
+                "next": "run the same screen command again: it goes on from the saved shots (nothing was changed yet)"}
     out = proj / "review" / "screen.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps({"flagged": flagged, "looked": looked, "repaired": repaired}, indent=1), encoding="utf-8")
-    log(f"[screen] {looked} shot(s) looked at, {len(flagged)} flagged, {len(repaired)} photo(s) repaired")
-    res = {"slug": a.slug, "looked": looked, "flagged": {k: v["what"] for k, v in flagged.items()}, "repaired": repaired}
+    log(f"[screen] {looked} shot(s) looked at ({reused} unchanged since the last look), {len(flagged)} flagged, "
+        f"{len(repaired)} photo(s) repaired")
+    res = {"slug": a.slug, "done": True, "looked": looked, "reused": reused, "flagged": {k: v["what"] for k, v in flagged.items()}, "repaired": repaired}
     if a.hardmiss:
         from studio import review
         try:
@@ -255,6 +328,7 @@ def cli():
     ap.add_argument("--root", required=True)
     ap.add_argument("--hardmiss", action="store_true", help="also give the ids for studio.review hardmiss")
     ap.add_argument("--drop", action="store_true", help="take shots still flagged out of the plan")
+    ap.add_argument("--budget", type=float, default=0, help="stop looking after this many seconds (saved; run again to go on)")
     return main(ap.parse_args())
 
 
