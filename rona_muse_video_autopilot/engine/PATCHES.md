@@ -66,3 +66,5 @@ Studio itself; send it upstream, then drop it here when a new Rona commit is ven
 - `studio/fetch.py` `photo_names` / `names_photo` (2026-12-16): `openverse_image` and `wiki_image` take only a photo that names
   the particular thing its search names. `library/maps/geo/countries50m.geojson` + `admin1_50m.geojson` added (from Rona
   Studio: subjectpool.gazetteer and geomap read them; without them the gazetteer knew 4 names).
+- `studio/fetch.py` `_SHOT_FLAGS` (2026-12-20): Chrome's background traffic switched off for the page screenshots
+  (--disable-background-networking, --disable-component-update, --disable-sync, ...): a google.com card timed out in studio.fetch.

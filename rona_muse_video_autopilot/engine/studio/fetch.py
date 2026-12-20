@@ -2848,6 +2848,14 @@ _SHOT_NOCHROME = []          # said once a run: no headless Chrome on this PC - 
 _SHOT_NOPROXY = []
 _SHOT_FLAGS = ["--use-mock-keychain"]   # both ways: Chrome on a Mac never asks for the member's keychain (HyperFrames'
 #                                         renders start this same Chrome with it; Windows ignores it)
+# (Muse autopilot, 2026-12-20: a "google.com" approval card timed out during studio.fetch) Chrome's own background traffic -
+# updates, safe browsing, sync, metrics, translate / optimization hints - switched off: the screenshot Chrome reaches only the
+# page it is asked for
+_SHOT_FLAGS += ["--disable-background-networking", "--disable-component-update", "--disable-sync", "--disable-default-apps",
+                "--disable-domain-reliability", "--disable-client-side-phishing-detection", "--disable-breakpad",
+                "--metrics-recording-only", "--no-first-run", "--no-default-browser-check", "--no-pings",
+                "--disable-features=OptimizationHints,OptimizationGuideModelDownloading,MediaRouter,Translate,"
+                "AutofillServerCommunication,CertificateTransparencyComponentUpdater,InterestFeedContentSuggestions"]
 
 
 def _shot_wait(cdp, sid, busy=None):

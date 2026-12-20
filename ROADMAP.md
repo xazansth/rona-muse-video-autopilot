@@ -336,6 +336,9 @@ Found in the user's review and our frame check, and fixed:
   title / tags / description name it - "Annapurna, Nepal mountain" no longer passes on 'nepal' + 'mountain'. The engine's
   country / state list (library/maps/geo countries50m + admin1_50m) was never shipped - now it is, so the place test knows
   countries and states on Muse too (and maps draw). Redo and archive step: 60 misses (was 40).
+- Approval cards for google.com (studio.fetch) and mobile.events.data.microsoft.com (the word alignment): the page-screenshot
+  Chrome now runs with its background traffic off; onnxruntime 1.32's usage events (faster-whisper's voice filter) are
+  switched off before it starts.
 Still open:
 - Picture fit of YouTube clips is still judged by the picture check alone (a clip title seldom names the line's thing).
 - A garbage dump on a line about hearing, an officials' meeting for "scientists": picture-to-line fit is still the weakest step.

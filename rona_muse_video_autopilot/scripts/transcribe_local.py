@@ -19,6 +19,20 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import StepError, log, main_wrap  # noqa: E402
 
 
+def quiet_onnxruntime():
+    """faster-whisper's voice-activity filter runs on onnxruntime, and onnxruntime 1.32 on Linux sends usage events to
+    mobile.events.data.microsoft.com (2026-12-20: those calls raised approval cards that timed out in the scheduled runs).
+    Its events switched off before any session -> True (the filter stays on); onnxruntime without that switch -> False:
+    the filter is left off, so onnxruntime is never started (the words are still heard, timed by Whisper alone)"""
+    try:
+        import onnxruntime
+        onnxruntime.disable_telemetry_events()
+        return True
+    except Exception as e:                   # noqa: BLE001 - not installed / no such switch: no filter, no onnxruntime session
+        log(f"[transcribe] onnxruntime's usage events could not be switched off ({type(e).__name__}) - no voice filter")
+        return False
+
+
 def main(a):
     job = Path(a.job).resolve()
     audio = job / "voice.mp3"
@@ -36,8 +50,9 @@ def main(a):
     if len(raw) < 16000 * 2 * 5:
         raise StepError("transcribe", "voice.mp3 could not be decoded (or is under 5 s)", retry=False)
     pcm = np.frombuffer(raw, np.int16).astype(np.float32) / 32768.0
+    vad = quiet_onnxruntime()
     m = WhisperModel(a.model, device="cpu", compute_type="int8")
-    segs, info = m.transcribe(pcm, word_timestamps=True, vad_filter=True, beam_size=1)
+    segs, info = m.transcribe(pcm, word_timestamps=True, vad_filter=vad, beam_size=1)
     words, text = [], []
     for s in segs:
         text.append(s.text.strip())

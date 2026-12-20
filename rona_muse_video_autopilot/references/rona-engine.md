@@ -234,5 +234,9 @@ claim the video; CREDITS.md lists them first and the row's Notes says how many.
   in the search, or said capitalised over the shot; never a country / state / generic word - takes only a photo whose title,
   tags or description name it (`photo_names` / `names_photo`). The country / state files the place test reads
   (`engine/library/maps/geo`) now ship with the skill. Redo and archive step limit 60 (was 40).
+- **google.com and Microsoft cards (2026-12-20)**: the page-screenshot Chrome in `studio.fetch` runs with Chrome's background
+  traffic off (`_SHOT_FLAGS`: no updates, safe browsing, sync, metrics); `transcribe_local.py` switches onnxruntime's usage
+  events off (`disable_telemetry_events`) before faster-whisper's voice filter starts - onnxruntime 1.32 on Linux sent them to
+  mobile.events.data.microsoft.com. Without that switch the filter is left off and onnxruntime never starts.
 - **Modern footage on WWII lines**: a search for a past era (a year before 1990, a decade, archival, world war) refuses
   hits titled re-enactment, airsoft, a war game, Leopard 2, Bundeswehr, Ukraine, a 2010s/2020s year (`wrong_era`).
