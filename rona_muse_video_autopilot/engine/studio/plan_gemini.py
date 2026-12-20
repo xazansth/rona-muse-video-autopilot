@@ -1873,10 +1873,26 @@ def _braces(text):
     return text if not re.search(r"[{}]", re.sub(r"\{\{|\}\}", "", text)) else text.replace("{", "{{").replace("}", "}}")
 
 
+def max_shot():
+    """(Muse autopilot, 2026-12-20) RONA_MAX_SHOT: the longest shot any style may plan, s (the owner: "2-4 s max, 6 s bores the
+    viewer"); RONA_HOOK_SHOT: the same inside the hook window (brain.HOOK_S). (0, 0) = the style's own lengths, as before"""
+    def num(k):
+        try:
+            return max(0.0, float(os.environ.get(k) or 0))
+        except ValueError:
+            return 0.0
+    return num("RONA_MAX_SHOT"), num("RONA_HOOK_SHOT")
+
+
 def shot_len(st):
-    """(lo, hi) seconds of a style's shot_len "lo-hi" (no style / unreadable: 4-8)"""
+    """(lo, hi) seconds of a style's shot_len "lo-hi" (no style / unreadable: 4-8), capped by RONA_MAX_SHOT"""
     m = re.fullmatch(r"\s*(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)\s*", str((st or {}).get("shot_len") or ""))
-    return (float(m.group(1)), float(m.group(2))) if m and 0 < float(m.group(1)) <= float(m.group(2)) else (4.0, 8.0)
+    lo, hi = (float(m.group(1)), float(m.group(2))) if m and 0 < float(m.group(1)) <= float(m.group(2)) else (4.0, 8.0)
+    cap = max_shot()[0]
+    if cap:
+        hi = min(hi, cap)
+        lo = min(lo, max(1.5, round(cap / 2, 2)))
+    return lo, hi
 
 
 def limits(st):
@@ -1885,6 +1901,9 @@ def limits(st):
     style no longer loses every shot under 2.4 s, a 6-10 s style is no longer cut at 8.2 s"""
     lo, hi = shot_len(st)
     fast = hi <= 4
+    cap = max_shot()[0]
+    if cap:                                           # (RONA_MAX_SHOT) cut a shot just over the cap, not at 5 / 8.2 s
+        return min(2.4, round(0.9 * lo, 2)), round(cap + 0.5, 2), fast
     return min(2.4, round(0.9 * lo, 2)), (5.0 if fast else max(8.2, round(hi + 0.2, 2))), fast
 
 
@@ -3614,9 +3633,13 @@ def finish(slug, P, shots, accent="#F5A524", background="#0B1220", captions=Fals
     def snap_word(t):
         return min(allw, key=lambda w: abs(w["s"] - t))["s"]
     split = []
+    cap_, hook_cap = max_shot()
+    from studio import brain as _Bh
     for i, s in enumerate(fixed):
         end = fixed[i + 1]["start"] if i + 1 < len(fixed) else wd["duration"] + 0.4
         dur = end - s["start"]
+        in_hook = bool(hook_cap) and s["start"] < _Bh.HOOK_S       # (RONA_HOOK_SHOT) the first minute cuts faster
+        so_ = min(split_over, hook_cap + 0.5) if in_hook else split_over
         if P.get("scenes") and (s.get("template") or {}).get("type") == "reaper_scene":   # (a scene judged BEFORE the split: one
             from studio import scenes as _scn                                            #  that drops leaves its shot to the split)
             r_ = _scn.check(s["template"])
@@ -3626,16 +3649,19 @@ def finish(slug, P, shots, accent="#F5A524", background="#0B1220", captions=Fals
                 note("template", f"shot at {s['start']:.1f} s: its scene dropped - {why_}")
             elif dur <= 2 * split_over:                  # (kept whole up to 2 x the split length: its items' words in one
                 split.append(s); continue                #  shot; a longer one splits, piece 0 keeps it - judged again)
-        if dur <= split_over:
+        if dur <= so_:
             split.append(s); continue
         # as many pieces as the length needs (test 8: a 157 s gap in a sparse Gemini answer was cut into 3 x 52 s - a page and two
         # number cards held for 2.5 min; the old cap was 3 pieces, 4 in fast styles)
         n = max(2, round(dur / (3.2 if fast else 5.5)))
+        if cap_ or in_hook:                              # (RONA_MAX_SHOT / RONA_HOOK_SHOT) pieces of about 80 % of the cap
+            n = max(2, -(-dur // (0.8 * (hook_cap if in_hook else cap_))))
+            n = int(n)
         if s.get("template", {}).get("type") == "item_card":       # card holds ~3.5 s, then footage of that item
             n = max(2, round(dur / 3.5))
         cuts = [s["start"]] + [snap_word(s["start"] + dur * j / n) for j in range(1, n)]
         cuts = sorted(set(round(c, 2) for c in cuts))
-        note("split", f"shot at {s['start']:.1f} s ({dur:.1f} s, over {split_over:g} s) cut into {len(cuts)} shots")
+        note("split", f"shot at {s['start']:.1f} s ({dur:.1f} s, over {so_:g} s) cut into {len(cuts)} shots")
         qs = s["queries"]
         from studio import subjectpool as _sp
         for j, c in enumerate(cuts):

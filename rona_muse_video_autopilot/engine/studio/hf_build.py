@@ -105,8 +105,8 @@ def auto_icons(shots, words, reg, gap=12.0):
     return n
 
 
-STILL_HOLD = 6.5     # (Muse autopilot) a still on screen longer than this (s) is cut into details of itself, one every ~STILL_SEG s
-STILL_SEG = 4.2
+STILL_HOLD = 4.5     # (Muse autopilot) a still on screen longer than this (s) is cut into details of itself, one every ~STILL_SEG s
+STILL_SEG = 3.0      # (2026-12-20, the owner: "2-4 seconds max, 6 s on one picture bores the viewer" - was 6.5 / 4.2)
 STILL_CROPS = ((-6, -4), (6, 3), (-5, 5), (5, -5))   # the details' places (xPercent, yPercent) at the punched-in scale
 
 
@@ -139,12 +139,16 @@ def motion_js(sel, kind, start, dur, fm=None):
     if kind == "pack":      # (2026-11-16, bug mwjmxkk5) an official GTA 6 pack shot (clip or still): ONE slow push 1.00 -> 1.06 over the
         return "".join(f'tl.fromTo("{sel}",{{scale:{s0:g}}},{{scale:{s1:g},duration:{d:.3f},ease:"{e}"}},{a:.3f});'   # whole shot -
                        for a, d, s0, s1 in SK.pack_segments(fm, start, dur))       # its whole picture stays (premiere._lf_cam: the same)
+    if kind == "video" and fm and dur > STILL_HOLD:      # (Muse autopilot) a long clip under the style's own camera: that camera on its
+        n = still_n(dur)                                  # first piece, then punched-in cuts every ~STILL_SEG s (one push for 6-9 s bored)
+        return "".join(f'tl.fromTo("{sel}",{{scale:{s0:g}}},{{scale:{s1:g},duration:{d:.3f},ease:"{e}"}},{a:.3f});'
+                       for a, d, s0, s1 in SK.video_segments(fm, start, dur / n)) + still_cuts(sel, start, dur)
     if kind == "video" and fm:                            # the style's own camera on its footage (premiere._lf_cam plays the same)
         return "".join(f'tl.fromTo("{sel}",{{scale:{s0:g}}},{{scale:{s1:g},duration:{d:.3f},ease:"{e}"}},{a:.3f});'
                        for a, d, s0, s1 in SK.video_segments(fm, start, dur))
     if kind == "video":
         # jump-cut rhythm on ONE clip: every ~3.4 s a hard cut that alternates a wide framing and a punched-in framing
-        n = max(1, round(dur / 3.4)); seg = dur / n; out = []
+        n = max(1, round(dur / STILL_SEG)); seg = dur / n; out = []
         for i in range(n):
             a = start + i * seg
             s0, s1 = (1.04, 1.14) if i % 2 == 0 else (1.28, 1.40)

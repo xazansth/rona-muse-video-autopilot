@@ -177,6 +177,11 @@ MUSE_ENV = {
     # (2026-12-16) Openverse photos only from its Flickr and Wikimedia providers (staticflickr.com / wikimedia.org are
     # always-allowed): its other providers' hosts (w.org, sketchfab.com, museumsvictoria.com.au) timed out in scheduled runs
     "RONA_OV_SOURCES": "flickr,wikimedia",
+    # (2026-12-20, the owner: "clips 2-4 s max; 6 s or more on one picture or text bores the viewer, the hook must be strong")
+    # every style plans shots of at most 4 s and the first minute at most 3 s (plan_gemini.max_shot; a longer stretch is cut into
+    # pieces that search what is said over them), and hf_build cuts inside anything still on screen over 4.5 s
+    "RONA_MAX_SHOT": "4",
+    "RONA_HOOK_SHOT": "3",
 }
 HF_OFFLINE = Path(__file__).resolve().parent / "rona_shim" / "hf_offline.cjs"   # fonts / skills requests answered 404 in-process
 

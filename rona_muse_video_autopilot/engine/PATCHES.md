@@ -82,3 +82,7 @@ Studio itself; send it upstream, then drop it here when a new Rona commit is ven
   shot, and `--budget` (480 s from `rona_engine.py screen`) stops looking, saves, and answers `"done": false` - the next call
   goes on from there. `--drop` after hardmiss / cards looks only at shots whose picture changed. V0004-V0008: `screen
   --hardmiss` and `--drop` ran past Muse's 600-1800 s command limit and were skipped, so flagged clips stayed in.
+- `studio/plan_gemini.py` (new `max_shot`; `shot_len`, `limits` and the long-shot split read it) and `studio/hf_build.py`
+  (`STILL_HOLD` 4.5, `STILL_SEG` 3.0; a clip under a style's own camera is cut too): `RONA_MAX_SHOT` caps every style's shot
+  at that many seconds and `RONA_HOOK_SHOT` the first minute's (the skill sets 4 and 3). The owner: "clips 2-4 s max; 6 s or
+  more on one picture bores the viewer". Tested on a 48 s plan: 9 shots of up to 7.6 s became 24 of 1.5-2.2 s.
